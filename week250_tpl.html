@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高股息破250周线 · 每日筛选</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#1a1a1a;padding:14px 16px 24px;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto}
+.head{background:#fff;border-radius:12px;padding:14px 18px 12px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.h1row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:600}
+.back{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;background:#f0f2f5;color:#555;text-decoration:none;font-size:13px}
+.back:hover{background:#e6e8ec}
+.datebadge{font-size:12.5px;color:#8a8f98;font-variant-numeric:tabular-nums;margin-left:auto}
+.sub{font-size:12.5px;color:#9a9ea6;margin-top:7px}
+.tiers{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tier{flex:1 1 150px;background:#f8f9fb;border:1px solid #eceef1;border-radius:9px;padding:10px 14px}
+.tier .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tier .l{font-size:12px;color:#8a8f98;margin-top:2px}
+.tier.a .n{color:#c0392b}.tier.b .n{color:#d98324}.tier.c .n{color:#2c7fb8}
+.key{background:#fff4e0;border:1px solid #f0d9a0;border-radius:9px;padding:11px 15px;font-size:13px;color:#7a5b12;margin:10px 0}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:14px}
+.bar{padding:10px 14px;background:#fcfcfd;border-bottom:1px solid #f0f0f2;font-size:14px;font-weight:600;border-radius:12px 12px 0 0}
+.bar .d{font-weight:400;color:#9a9ea6;font-size:12px;margin-left:8px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:360px}
+th{background:#fafafb;color:#7d828b;font-weight:500;text-align:right;padding:8px 10px;font-size:12.5px;white-space:nowrap}
+th:first-child,th:nth-child(2){text-align:left}
+td{padding:9px 10px;border-top:1px solid #f2f2f4;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td:first-child,td:nth-child(2){text-align:left}
+tr:hover td{background:#fafbfd}
+.code{color:#b0b3ba;font-size:11.5px;margin-left:5px}
+.nm{font-weight:500}
+.dn{color:#0a8f4d;font-weight:600}.up{color:#c0392b;font-weight:600}
+.dv{color:#c0392b;font-weight:600}
+.below{color:#0a8f4d;font-weight:600}
+.loss{color:#9a9ea6}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;background:#fde8e8;color:#c0392b;margin-left:4px}
+.tag.n{background:#e8f3fd;color:#2c7fb8}
+.empty{padding:26px;text-align:center;color:#b0b3ba;font-size:13px}
+.foot{text-align:center;font-size:12px;color:#b0b3ba;padding:16px 0 4px}
+details.info{margin-top:10px;background:#fff;border-radius:10px;padding:10px 15px;font-size:12.5px;color:#777}
+details.info summary{cursor:pointer;color:#8a8f98}
+details.info p{margin-top:8px;line-height:1.8}
+@media(max-width:640px){
+  body{padding:10px 9px 18px}
+  th,td{padding:7px 4px;font-size:12px}
+  table{min-width:0}
+  .code{display:block;margin-left:0;font-size:11px}
+  .nm{font-size:12px}
+  .tag{width:7px;height:7px;padding:0;overflow:hidden;text-indent:-999px;vertical-align:middle;margin-left:3px;border-radius:50%}
+  h1{font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="h1row">
+      <a class="back" href="index.html">← 自选信号</a>
+      <h1>高股息破250周线 · 每日筛选</h1>
+      <span class="datebadge" id="date">—</span>
+    </div>
+    <div class="sub" id="sub">—</div>
+    <div class="tiers" id="tiers"></div>
+  </div>
+
+  <div class="key" id="key">—</div>
+
+  <div id="list"></div>
+
+  <details class="info">
+    <summary>筛选逻辑与回测胜率（点开）</summary>
+    <p>
+    <b>选股条件</b>：当前股息率 &gt; 5% 的股票池（112 只），且最新周收盘价 <b>低于 250 周均线</b>（周 K 线 250 周均线，约合 5 年线）。<br>
+    <b>分层</b>：<b>本周新跌破</b>＝上周还在年线上、本周刚跌破（新信号，回测胜率约 91%）；<b>持续低于</b>＝已在年线下多周，按低于幅度由浅到深排，越低说明跌得越深、套得越久。<br>
+    <b>买入</b>：信号周末成立，下周一开盘买。<b>卖出（回测胜率）</b>：回到 250 周线上卖＝胜率 91%（但盈亏比仅 0.65，小赚多次大亏少数）；+20% 止盈＝胜率 87%、均收益 +17.5%、盈亏比 1.45（更均衡）；拿满一年＝胜率 73%、均收益 +27%。<br>
+    <b>数据</b>：股息率取 2025 年报快照（税前）；现价/市盈率取腾讯行情；250 周线用前复权日线合成周线计算（消除除权跳空假信号）。<br>
+    <b>注意</b>：股息率名单为当前快照，有幸存者偏差（15 年前未必高股息、退市股不在名单），胜率需打折看；跌破 5 年线意味着长期深跌，可能长期套牢，务必分批建仓 + 严格止损。这是统计概率清单，不构成投资建议。
+    </p>
+  </details>
+  <div class="foot">信号为收盘价计算的技术指标触发，仅供参考，不构成投资建议</div>
+</div>
+<script>
+const D = __SCAN_DATA__;
+const f=(x,n=1)=> (x==null?'—':Number(x).toFixed(n));
+const peTxt=(v)=> (v==null?'—':(v<0?'亏损':Number(v).toFixed(1)));
+const dvTxt=(v)=> (v==null?'—':'<span class="dv">'+Number(v).toFixed(2)+'%</span>');
+const T=(r)=>{
+  const chg = r.chg<0?'dn':'up';
+  const tag = r.new_cross?'<span class="tag n">新跌破</span>':'';
+  const wk = r.new_cross?'':`<span class="mini"> ${r.weeks_below}周</span>`;
+  return `<tr>
+    <td class="code">${r.code}</td><td class="nm">${r.name}${tag}</td>
+    <td>${f(r.price,2)}</td><td class="${chg}">${r.chg>0?'+':''}${f(r.chg)}%</td>
+    <td>${f(r.ma250w,2)}</td><td class="below">${f(r.dev)}%</td>
+    <td>${dvTxt(r.dv)}</td><td class="${r.pe!=null&&r.pe<0?'loss':''}">${peTxt(r.pe)}</td>
+    <td class="mini">${r.new_cross?'新':r.weeks_below}${wk?'':''}</td>
+  </tr>`;
+};
+const table=(rows)=>{
+  if(!rows.length) return '<div class="empty">今日无符合该条件的标的</div>';
+  return `<div class="tw"><table><thead><tr>
+    <th>代码</th><th>名称</th><th>现价</th><th>当日</th><th>250周线</th><th>低于</th><th>股息率</th><th>市盈率</th><th>低于周数</th>
+  </tr></thead><tbody>${rows.map(T).join('')}</tbody></table></div>`;
+};
+function render(){
+  const all=(D.results||[]);
+  const fresh=all.filter(r=>r.new_cross);
+  const held=all.filter(r=>!r.new_cross);
+  document.getElementById('date').textContent=D.date||'—';
+  document.getElementById('sub').textContent=`高股息池 ${D.pool_n||0} 只 · 快照 ${D.snap_n||0} 只 · 前复权周线口径`;
+  document.getElementById('tiers').innerHTML=`
+    <div class="tier a"><div class="n">${fresh.length}</div><div class="l">本周新跌破（胜率91%）</div></div>
+    <div class="tier b"><div class="n">${held.length}</div><div class="l">持续低于年线</div></div>
+    <div class="tier c"><div class="n">${all.length}</div><div class="l">合计低于250周线</div></div>`;
+  document.getElementById('key').innerHTML=`<b>今日结果</b>：高股息池中共 <b>${all.length}</b> 只股价低于 250 周线，其中本周刚跌破 <b>${fresh.length}</b> 只。新跌破是"刚错杀"的新信号；持续低于越久（几十周）说明跌得越深、需更谨慎。回测胜率约 91%（回年线卖），但务必分批 + 止损。`;
+  const list=document.getElementById('list');
+  list.innerHTML=`
+    <div class="card"><div class="bar">① 本周新跌破 250 周线<span class="d">上周在线上，本周刚跌破 · 新信号</span></div>${table(fresh)}</div>
+    <div class="card"><div class="bar">② 持续低于 250 周线<span class="d">按低于幅度由浅到深</span></div>${table(held)}</div>`;
+}
+render();
+</script>
+</body>
+</html>
