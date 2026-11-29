@@ -76,7 +76,7 @@ details.info p{margin-top:8px;line-height:1.8}
     <summary>筛选逻辑与卖出规则（点开）</summary>
     <p>
     <b>急跌前提</b>：当日跌幅≤−3% 或 3 日累计≤−8%。<b>核心信号</b>：BIAS6≤−8% 且 RSI14≤25（20 日胜率约 68%）。<br>
-    <b>精筛</b>：核心 + KDJ J&lt;0 + 放量&gt;1.5 倍（回测 20 日胜率 77%）；<b>次精筛</b>：核心 + J&lt;0（均收益最高 +9.91%）。<br>
+    <b>精筛</b>：核心 + KDJ J&lt;0 + 放量 1.5~2.5 倍（剔除&gt;2.5 倍巨量，巨量多为下跌中继、胜率最低；回测 20 日胜率约 77%）；<b>次精筛</b>：核心 + J&lt;0（均收益最高 +9.91%）。<br>
     <b>买入</b>：信号当日收盘成立，次日开盘按触发价挂单。<b>卖出二选一</b>：① 收盘站上 MA20 次日开盘卖（胜率 71%）；② 持有 20~25 日收盘卖（均收益 +6.2%）。<b>止损 −10%</b> 盘中跌破即走，优先于卖点。别等 RSI 回 70（85% 等不到）。<br>
     <b>数据</b>：腾讯行情快照 + 前复权日线（避免除权跳空假信号）。<b>市盈率</b>为滚动PE(TTM)，负数显示"亏损"；<b>股息率</b>＝近12个月每股派息÷现价（税前，未分红显示"—"），数值越高越偏红利型。<br>
     <b>注意</b>：这是统计概率，不是买入建议；分批建仓、严格止损，基本面恶化型下跌不适用。BIAS6/RSI14/J值/量比/换手率等筛选指标已从名单中隐藏，仅保留在后台数据中用于分层。
@@ -111,13 +111,13 @@ function render(){
   document.getElementById('date').textContent=D.date||'—';
   document.getElementById('sub').textContent=`全市场 ${D.total_scanned||0} 只扫描 · ${D.candidates||0} 只当日跌超 2.5% 候选 · 前复权口径`;
   document.getElementById('tiers').innerHTML=`
-    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · J&lt;0+放量（胜率77%）</div></div>
+    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · J&lt;0+放量1.5~2.5（胜率77%）</div></div>
     <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · J&lt;0（均收益最高）</div></div>
     <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率68%）</div></div>`;
   document.getElementById('key').innerHTML=`<b>今日结果</b>：符合核心双超卖 <b>${core.length}</b> 只，叠加 J&lt;0 剩 <b>${fine.length+mid.length}</b> 只，三重共振精筛 <b>${fine.length}</b> 只。这只是统计概率清单，分批建仓 + −10% 止损。`;
   const list=document.getElementById('list');
   list.innerHTML=`
-    <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量<span class="d">三重共振，历史胜率最高</span></div>${table(fine)}</div>
+    <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
     <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">未要求放量</span></div>${table(mid)}</div>
     <div class="card"><div class="bar">③ 全部核心信号<span class="d">按 BIAS6 由深到浅</span></div>${table(core)}</div>`;
 }

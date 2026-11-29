@@ -143,7 +143,7 @@ for code,df in hists.items():
         ret=round(d['ret'][i],2),cum3=round(d['cum3'][i],2),
         vr=round(d['vr'][i],2),turn=round(d['turn'][i],2) if not np.isnan(d['turn'][i]) else None,
         core=bool(core),
-        add_J=bool(j<0), add_vol=bool(d['vr'][i]>1.5), add_lowopen=bool(snap[code]['chg']<=-5)))
+        add_J=bool(j<0), add_vol=bool(1.5<d['vr'][i]<=2.5), add_lowopen=bool(snap[code]['chg']<=-5)))
 
 # 3.5 补充股息率：近12个月每股派息 / 现价（腾讯快照无股息率字段，理杏仁接口已失效）
 import datetime as _dt
