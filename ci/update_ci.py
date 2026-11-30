@@ -1100,12 +1100,12 @@ def main():
             # 跟踪止盈：卖点不是常数，先模拟出「按规则现在是否持仓、峰值多少」
             trail = next((c[2] for c in sc if c[0] == "trail"), None)
             pos = trail_pos(dly, bc, trail, bt.get("stop")) if trail else None
-            # 相对成本固定止盈（bt.tp）：卖点 = 用户填的成本×(1+tp%)，与 bt.stop 止损对称，
-            # 成本只存在前端浏览器，后端无从得知，故不报固定卖点价（交给前端持仓视图算）。
+            # 固定止盈（bt.tp）：卖点 = 策略买点价×(1+tp%)，纯按规则算，
+            # 与用户填的成本价（持股）无关；前端同口径，前后端一致。
             take_profit = bt.get("tp")
             sell_dyn = None
             if take_profit:
-                sell_px = None
+                sell_px = round(buy_px * (1 + take_profit / 100.0), 2) if buy_px else None
             elif trail:
                 sell_px = round(pos["peak"] * (1 - trail / 100.0), 2) if pos else None
             else:
@@ -1124,8 +1124,11 @@ def main():
                 blocked = False
             buy_hit = hit(bc, rsi, bias6, price, sma60, sma250, up250,
                           rsi10=rsi10, bias5=bias5)
-            sell_hit = hit(sc, rsi, bias6, price, sma60, sma250, up250,
-                           pos["peak"] if pos else None, rsi10=rsi10, bias5=bias5)
+            if take_profit and sell_px is not None:
+                sell_hit = price >= sell_px - 1e-9      # 固定止盈：到买点×(1+tp%) 即卖出信号
+            else:
+                sell_hit = hit(sc, rsi, bias6, price, sma60, sma250, up250,
+                               pos["peak"] if pos else None, rsi10=rsi10, bias5=bias5)
             if buy_hit:
                 status = "wait" if blocked else "buy"
             elif sell_hit:
