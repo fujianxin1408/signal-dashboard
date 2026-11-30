@@ -302,11 +302,12 @@ function recalcRow(r, price, mktBull, dayHigh) {
    * 持仓状态由后端按规则从前跑一遍得出（r.pos）；盘中创了新高就用实时最高价顶上去，
    * 这样 17% 的基准始终是「到过哪儿」而不是「昨天收在哪」。空仓则没有卖点。 */
   let pos = r.pos || null, sellPx = null, tpNow = null;
-  // 相对成本固定止盈：卖点 = 持仓成本×(1+tp%)，成本来自前端输入，后端无从得知。
-  // 没填成本（空仓）就没有卖点，也不触发卖出——与「空仓不提卖」一致。
+  // 固定止盈：卖点 = 策略买点价×(1+tp%)，纯按规则算，与用户填的成本价（持股）无关。
+  // 买点价与买点列同一口径；无买点价则无止盈价——这同样是规则判断，不是持股判断。
   const tpPct = (r.bt && r.bt.tp) || r.tp || 0;
-  if (tpPct > 0 && posCost(r.code) > 0) {
-    const tgt = posCost(r.code) * (1 + tpPct / 100);
+  const tpBase = bw[1];
+  if (tpPct > 0 && tpBase != null) {
+    const tgt = tpBase * (1 + tpPct / 100);
     tpNow = { px: tgt, tp: tpPct };
     sellPx = tgt;
   } else if (r.trail) {
@@ -468,7 +469,7 @@ function btText(bt) {
   let s = '回测 ' + (bt.n || '—') + ' 笔 · 胜率 ' + fmt(bt.win, 1) + '% · 累计 ';
   s += (bt.total > 0 ? '+' : '') + fmt(bt.total, 0) + '%';
   if (bt.stop) s += ' · 止损 ' + bt.stop + '%';
-  if (bt.tp) s += ' · 止盈 +' + bt.tp + '%（按成本）';
+  if (bt.tp) s += ' · 止盈 +' + bt.tp + '%（按买点）';
   // 样本少于 20 笔的策略统计可靠性弱，给个不刺眼的提示，别让人按胜率线性外推
   if (bt.n && bt.n < 20) {
     s += ' · <span style="color:#d98324">样本少</span>';
@@ -501,7 +502,7 @@ function trailText(r) {
     return ' ｜ <span class="nw">卖点＝峰值 ' + fmt(r.pos.peak, pdec(r)) + '（' + r.pos.peakDate + '）× ' +
       pct + '，创新高会自动上移</span>';
   }
-  return ' ｜ <span class="nw">按规则当前空仓：没有峰值就没有卖点</span>';
+  return ' ｜ <span class="nw">按策略规则当前无峰值：暂无卖点（与是否持股无关）</span>';
 }
 
 /* 卖点是均线（selldyn，如「收盘站上 MA60」）时，卖点＝那条线的当日值，逐日滚动。
@@ -558,8 +559,9 @@ function hasCost(r) { return posCost(r.code) > 0 && Number(r.price) > 0; }
 //  ② 已持仓（填了成本价）的票：状态显示「持仓」，不再出现「买入」或「等待」；
 //     唯一例外是触发了卖出——这正是持仓最该提醒的信号，必须保留成「卖出」。
 function effStatus(r) {
-  if (hasCost(r)) return r.status === 'sell' ? 'sell' : 'held';
-  return r.status === 'sell' ? 'wait' : r.status;
+  // 买卖信号完全按策略规则判断，与是否填成本价（持股）无关。
+  // 成本价只用于「我的持仓」分组、盈亏与止损提示，不再压制买入、也不再隐藏卖出。
+  return r.status || 'wait';
 }
 
 // 风控价：优先用回测硬止损 bt.stop（相对成本）。
@@ -580,15 +582,15 @@ function stopInfo(r) {
 }
 function isBreached(r) { var s = stopInfo(r); return !!(hasCost(r) && s && s.breached); }
 
-// 相对成本固定止盈（bt.tp，如浙能电力 +10%）：卖点 = 成本×(1+tp%)，与 stopInfo 止损对称。
-// 成本只存在浏览器，后端无从得知，故卖点完全由前端在持仓时算出；空仓返回 null。
+// 固定止盈（bt.tp，如浙能电力 +10%）：卖点 = 策略买点价×(1+tp%)，纯按规则算，
+// 与用户填的成本价（持股）无关，前后端同口径。无买点价返回 null。
 function tpInfo(r) {
   var tp = Number((r.bt && r.bt.tp) || 0);
-  var cost = posCost(r.code), px = Number(r.price);
-  if (!(tp > 0) || !(cost > 0)) return null;
-  var target = cost * (1 + tp / 100);
+  var base = Number(r.buy), px = Number(r.price);
+  if (!(tp > 0) || !(base > 0) || !(px > 0)) return null;
+  var target = base * (1 + tp / 100);
   var dist = (target / px - 1) * 100;            // 负 = 还要涨才到
-  return { px: target, tp: tp, dist: dist, hit: dist < 0.05 };
+  return { px: target, tp: tp, base: base, dist: dist, hit: dist < 0.05 };
 }
 function effSellPx(r) { var t = tpInfo(r); return t ? t.px : (r.sell || null); }
 
@@ -605,18 +607,14 @@ function cmpHeld(a, b) {
 // 夹逼区间为空（年线在上、超跌价在下）时没有买点，但年线下界仍有意义：
 // 它告诉你「至少要站上哪个价」，比一个光秃秃的「—」有用
 function buyCellHtml(r) {
-  if (!hasCost(r)) {
-    if (r.nowin) {
-      // 现价已在年线上时，「≥下界」不是买点而是「跌到这里就破线」，不显示数字
-      const above = r.buy_lo && r.price && Number(r.price) >= Number(r.buy_lo);
-      if (r.buy_lo && !above) return '<span class="dim">≥' + fmt(r.buy_lo, pdec(r)) + '</span>' + gapBuyHtml(r);
-      return '<span class="dim">—</span>' + gapBuyHtml(r);
-    }
-    return fmt(r.buy, pdec(r)) + gapBuyHtml(r);
+  // 买点只按策略规则显示，与是否持股（填成本价）无关；止损另在持仓信息条显示。
+  if (r.nowin) {
+    // 现价已在年线上时，「≥下界」不是买点而是「跌到这里就破线」，不显示数字
+    const above = r.buy_lo && r.price && Number(r.price) >= Number(r.buy_lo);
+    if (r.buy_lo && !above) return '<span class="dim">≥' + fmt(r.buy_lo, pdec(r)) + '</span>' + gapBuyHtml(r);
+    return '<span class="dim">—</span>' + gapBuyHtml(r);
   }
-  // 持仓时止损价已在下方信息条（posInner 的放大 k-stop 色块）显示，
-  // 第 5 列不再重复提示，留一个占位「—」即可，避免一行出现两处止损。
-  return '<span class="dim">—</span>';
+  return fmt(r.buy, pdec(r)) + gapBuyHtml(r);
 }
 
 // 卖点列：持仓时加「卖出」标签并加粗，未持仓保持原样
@@ -624,19 +622,14 @@ function buyCellHtml(r) {
 // 动态卖点（selldyn，如「收盘站上 MA60」）在数字后挂一条线名：它每天随均线滚动，
 // 不是固定的止盈价，不标出来用户会当成「挂单 4.95 卖」。
 function sellCellHtml(r) {
+  // 卖点只按策略规则显示，与是否持股（填成本价）无关。
   if (!r.sell) {
     if (r.trail) {
-      return hasCost(r)
-        ? '<span class="mini-row"><i class="mini m-sell">卖出</i><b>—</b></span><i class="gap">缺持仓峰值</i>'
-        : '<span class="dim">—</span><i class="gap">空仓，无卖点</i>';
+      return '<span class="dim">—</span><i class="gap">按规则当前无峰值</i>';
     }
+    return '<span class="dim">—</span>';
   }
-  // 空仓：卖点列干脆不给数字——没持股就不需要任何卖出提醒（价格、距离、均线小标都不给）。
-  // 策略参数仍在规则行里（「卖 RSI>65」），填上成本价后这里自动变成完整卖出价 + 距离。
-  if (!hasCost(r)) {
-    return '<span class="dimref" title="空仓，无需卖出；填入成本价后这里显示卖出价与距离">—</span>';
-  }
-  // 相对成本固定止盈：卖点 = 成本×(1+tp%)，覆盖后端的占位卖点（RSI>99 永不触发）
+  // 固定止盈：卖点 = 买点×(1+tp%)，覆盖后端的占位卖点（RSI>99 永不触发）
   const tp = tpInfo(r);
   if (tp) {
     const tip = tp.hit ? '价格已到，该止盈' : '还需涨 ' + Math.abs(tp.dist).toFixed(1) + '%';
@@ -669,7 +662,7 @@ function posInner(r) {
        : (gSell > -0.05 ? '正好触价' : '还需涨 ' + Math.abs(gSell).toFixed(1) + '%'));
   var s = stopInfo(r);
   var soldOut = gSell !== null && gSell > 0.05;
-  var sellEm = sellPx ? sellTip : (r.trail ? '需持仓峰值' : '');
+  var sellEm = sellPx ? sellTip : (r.trail ? '按规则无峰值' : '');
   var sellLabel = tp ? ('止盈+' + tp.tp + '%') : '卖出';
   var out = [];
 
@@ -797,7 +790,7 @@ function render() {
     return;
   }
 
-  // 计数自己重算：空仓票的「卖出」不算，否则页头会提示一堆无股可卖的卖出信号
+  // 计数按规则信号统计，与是否持股无关
   const cc = { buy: 0, sell: 0, wait: 0 };
   slot.rows.forEach(function (r) { const s = effStatus(r); cc[s] = (cc[s] || 0) + 1; });
   const hitN = (cc.buy || 0) + (cc.sell || 0);
