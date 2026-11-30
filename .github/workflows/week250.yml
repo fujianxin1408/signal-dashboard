@@ -40,5 +40,6 @@ jobs:
             echo "无变更"
           else
             git commit -m "week250 $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+            git pull --rebase origin main || { echo "rebase冲突，放弃本次自动提交"; exit 0; }
             git push
           fi
