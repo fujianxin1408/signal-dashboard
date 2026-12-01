@@ -559,9 +559,11 @@ function hasCost(r) { return posCost(r.code) > 0 && Number(r.price) > 0; }
 //  ② 已持仓（填了成本价）的票：状态显示「持仓」，不再出现「买入」或「等待」；
 //     唯一例外是触发了卖出——这正是持仓最该提醒的信号，必须保留成「卖出」。
 function effStatus(r) {
-  // 买卖信号完全按策略规则判断，与是否填成本价（持股）无关。
-  // 成本价只用于「我的持仓」分组、盈亏与止损提示，不再压制买入、也不再隐藏卖出。
-  return r.status || 'wait';
+  const st = r.status || 'wait';
+  // 买入信号跟持股无关，照常按规则显示。
+  // 卖出只在持股（填成本）时提示：空仓没股可卖，规则算出的卖出是失效信号，按观察处理。
+  if (st === 'sell' && !hasCost(r)) return 'wait';
+  return st;
 }
 
 // 风控价：优先用回测硬止损 bt.stop（相对成本）。
@@ -622,24 +624,27 @@ function buyCellHtml(r) {
 // 动态卖点（selldyn，如「收盘站上 MA60」）在数字后挂一条线名：它每天随均线滚动，
 // 不是固定的止盈价，不标出来用户会当成「挂单 4.95 卖」。
 function sellCellHtml(r) {
-  // 卖点只按策略规则显示，与是否持股（填成本价）无关。
-  if (!r.sell) {
-    if (r.trail) {
-      return '<span class="dim">—</span><i class="gap">按规则当前无峰值</i>';
-    }
+  // 卖点价格始终按规则算出并显示（淡显作参考）；卖出提醒只在持股时出现。
+  const tp = tpInfo(r);
+  const px = tp ? tp.px : (r.sell ? Number(r.sell) : null);
+  if (px === null) {
+    if (r.trail) return '<span class="dim">—</span><i class="gap">按规则当前无峰值</i>';
     return '<span class="dim">—</span>';
   }
-  // 固定止盈：卖点 = 买点×(1+tp%)，覆盖后端的占位卖点（RSI>99 永不触发）
-  const tp = tpInfo(r);
+  const dyn = r.selldyn ? '<i class="gap dyn" title="卖点 = ' + r.selldyn +
+    ' 当日值，逐日滚动，不是固定价">' + r.selldyn + '</i>' : '';
+  // 数字与线名同排（.px2 是 flex column，直接排会各占一行、把「已超 x%」挤到第三行）
+  const num = '<span class="sellnum">' + fmt(px, pdec(r)) + dyn + '</span>';
+  // 没持股：只淡显价格作规则参考，不给「卖出/止盈」标签，也不给「已超/该卖/还需涨」提示语。
+  if (!hasCost(r)) {
+    return '<span class="dimref" title="填入成本价后显示卖出提醒">' + num + '</span>';
+  }
+  // 持股：完整卖出提醒。
   if (tp) {
     const tip = tp.hit ? '价格已到，该止盈' : '还需涨 ' + Math.abs(tp.dist).toFixed(1) + '%';
     return '<span class="mini-row"><i class="mini m-sell">止盈</i><b>' +
       fmt(tp.px, pdec(r)) + '</b></span><i class="gap near">' + tip + '</i>';
   }
-  const dyn = r.selldyn ? '<i class="gap dyn" title="卖点 = ' + r.selldyn +
-    ' 当日值，逐日滚动，不是固定价">' + r.selldyn + '</i>' : '';
-  // 数字与线名同排（.px2 是 flex column，直接排会各占一行、把「已超 x%」挤到第三行）
-  const num = '<span class="sellnum">' + fmt(r.sell, pdec(r)) + dyn + '</span>';
   return '<span class="mini-row"><i class="mini m-sell">卖出</i>' + num +
     '</span>' + gapSellHtml(r);
 }
