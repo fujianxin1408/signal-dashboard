@@ -20,7 +20,7 @@ h1{font-size:18px;font-weight:600}
 .tier{flex:1 1 150px;background:#f8f9fb;border:1px solid #eceef1;border-radius:9px;padding:10px 14px}
 .tier .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .tier .l{font-size:12px;color:#8a8f98;margin-top:2px}
-.tier.a .n{color:#c0392b}.tier.b .n{color:#d98324}.tier.c .n{color:#2c7fb8}
+.tier.a .n{color:#c0392b}.tier.b .n{color:#d98324}.tier.c .n{color:#2c7fb8}.tier.d .n{color:#6b7280}
 .key{background:#fff4e0;border:1px solid #f0d9a0;border-radius:9px;padding:11px 15px;font-size:13px;color:#7a5b12;margin:10px 0}
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:14px}
 .bar{padding:10px 14px;background:#fcfcfd;border-bottom:1px solid #f0f0f2;font-size:14px;font-weight:600;border-radius:12px 12px 0 0}
@@ -40,6 +40,7 @@ tr:hover td{background:#fafbfd}
 .mini{font-size:11.5px;color:#b0b3ba}
 .tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;background:#fde8e8;color:#c0392b;margin-left:4px}
 .tag.v{background:#fff0e0;color:#b26a00}
+.tag.obs{background:#eef1f5;color:#6b7280}
 .empty{padding:26px;text-align:center;color:#b0b3ba;font-size:13px}
 .foot{text-align:center;font-size:12px;color:#b0b3ba;padding:16px 0 4px}
 details.info{margin-top:10px;background:#fff;border-radius:10px;padding:10px 15px;font-size:12.5px;color:#777}
@@ -91,7 +92,7 @@ const peTxt=(v)=> (v==null?'—':(v<0?'亏损':Number(v).toFixed(1)));
 const dvTxt=(v)=> (v==null?'—':(v>0?'<span class="dv">'+Number(v).toFixed(2)+'%</span>':'—'));
 const T=(r)=>{
   const chg = r.chg<0?'dn':'up';
-  const tags = (r.core?'<span class="tag">核心</span>':'')+(r.add_J?'<span class="tag v">J&lt;0</span>':'')+(r.add_vol?'<span class="tag v">放量</span>':'');
+  const tags = (r.core?'<span class="tag">核心</span>':'<span class="tag obs">观察</span>')+(r.add_J?'<span class="tag v">J&lt;0</span>':'')+(r.add_vol?'<span class="tag v">放量</span>':'');
   return `<tr>
     <td class="code">${r.code}</td><td class="nm">${r.name}${tags}</td>
     <td>${f(r.price,2)}</td><td class="${chg}">${r.chg>0?'+':''}${f(r.chg)}%</td>
@@ -105,7 +106,8 @@ const table=(rows)=>{
   </tr></thead><tbody>${rows.map(T).join('')}</tbody></table></div>`;
 };
 function render(){
-  const core=(D.results||[]).filter(r=>r.core);
+  const all=(D.results||[]).slice().sort((a,b)=>(a.bias6??0)-(b.bias6??0));  // 全部候选，BIAS6 由深到浅
+  const core=all.filter(r=>r.core);
   const fine=core.filter(r=>r.add_J&&r.add_vol);
   const mid=core.filter(r=>r.add_J&&!(r.add_J&&r.add_vol));
   document.getElementById('date').textContent=D.date||'—';
@@ -113,13 +115,15 @@ function render(){
   document.getElementById('tiers').innerHTML=`
     <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · J&lt;0+放量1.5~2.5（胜率77%）</div></div>
     <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · J&lt;0（均收益最高）</div></div>
-    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率68%）</div></div>`;
-  document.getElementById('key').innerHTML=`<b>今日结果</b>：符合核心双超卖 <b>${core.length}</b> 只，叠加 J&lt;0 剩 <b>${fine.length+mid.length}</b> 只，三重共振精筛 <b>${fine.length}</b> 只。这只是统计概率清单，分批建仓 + −10% 止损。`;
+    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率68%）</div></div>
+    <div class="tier d"><div class="n">${all.length}</div><div class="l">全部候选 · 当日急跌</div></div>`;
+  document.getElementById('key').innerHTML=`<b>今日结果</b>：全市场急跌候选共 <b>${all.length}</b> 只（下表④全部），其中符合核心双超卖 <b>${core.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只。核心=RSI14 深度超卖；观察RSI未达核心但当日大跌。这只是统计概率清单，分批建仓 + −10% 止损。`;
   const list=document.getElementById('list');
   list.innerHTML=`
     <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
     <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">未要求放量</span></div>${table(mid)}</div>
-    <div class="card"><div class="bar">③ 全部核心信号<span class="d">按 BIAS6 由深到浅</span></div>${table(core)}</div>`;
+    <div class="card"><div class="bar">③ 全部核心信号<span class="d">按 BIAS6 由深到浅</span></div>${table(core)}</div>
+    <div class="card"><div class="bar">④ 全部候选信号（含观察）<span class="d">当日急跌全部 ${all.length} 只，按 BIAS6 由深到浅；核心/观察见名称标签</span></div>${table(all)}</div>`;
 }
 render();
 </script>
