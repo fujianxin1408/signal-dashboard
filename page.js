@@ -284,9 +284,11 @@ function recalcRow(r, price, mktBull, dayHigh) {
   if (!(lag >= 0 && lag <= 4)) return null;          // 基准太旧，宁可不算也不给错数
   const pushed = r.histDate !== TODAY;
   if (!pushed) h[h.length - 1] = price; else h.push(price);
-  // 非交易日补的那根与昨收同价，不参与连跌计数（后端同口径）
-  let sh = h;
-  if (pushed && Math.abs(price - h[h.length - 2]) < 1e-9) sh = h.slice(0, -1);
+  // 连跌用后端给的干净日线（剔除周末补的重复价 bar），只在价格真正变动时追加当日。
+  const sh = (r.streak_hist && r.streak_hist.length >= 20) ? r.streak_hist.slice() : h.slice();
+  const shd = r.streak_histDate || r.histDate;
+  if (shd === TODAY) sh[sh.length - 1] = price;
+  else if (Math.abs(price - sh[sh.length - 1]) > 1e-9) sh.push(price);
 
   const ma6 = _avg(h.slice(-6));
   const sma60 = h.length >= 60 ? _avg(h.slice(-60)) : _avg(h);
