@@ -1218,6 +1218,10 @@ def main():
                 "buy_lo": None if buy_lo is None else round(buy_lo, 3 if code in ETF_CODES else 2),
                 "nowin": bool(no_win), "nowhy": nowhy,
                 "streak": streak, "streak_req": streak_req, "streak_need": streak_need,
+                # 连跌专用干净日线（剔除周末补的重复价 bar）。其余指标仍用 closes 原口径，
+                # 避免改动全站既有算法；前端只在对连跌票重算时读这两列。
+                "streak_hist": [round(float(x), 3) for x in streak_closes[-300:]] if streak_req else None,
+                "streak_histDate": last_bar_date if streak_req else None,
                 "ma60": round(sma60, 2),
                 "ma250": None if sma250 is None else round(sma250, 2),
                 "ma250up": up250,
