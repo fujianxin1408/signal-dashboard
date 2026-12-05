@@ -32,6 +32,15 @@ let LIVE_STALE = 0;      // 因数据陈旧未能重算的只数
 
 function _avg(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
 
+// 收盘价连续下跌天数（最后一根已含实时价），与后端 down_streak() 同口径
+function downStreak(c) {
+  let k = 0;
+  for (let i = c.length - 1; i > 0; i--) {
+    if (Number(c[i]) < Number(c[i - 1])) k++; else break;   // 严格口径，与回测一致
+  }
+  return k;
+}
+
 // Wilder 平滑到最后一根的 (平均涨幅, 平均跌幅)
 function _wilderState(c, n) {
   n = n || 14;
@@ -145,6 +154,9 @@ function parseRule(rule) {
     } else if (p.indexOf('BIAS5') === 0) {
       const op = p.indexOf('<') >= 0 ? '<' : '>';
       out.push(['bias', op, parseFloat(p.split(op)[1].replace('%', '').replace('+', '')), 5]);
+    } else if (p.indexOf('连跌') === 0) {
+      const m = p.match(/(\d+)\s*天/);
+      if (m) out.push(['streak', '>=', parseFloat(m[1]), parseInt(m[1], 10)]);
     } else if (p.indexOf('MA250') === 0) {
       out.push(p.indexOf('升') >= 0
         ? ['ma250up', '>', 0]
@@ -170,7 +182,7 @@ function critWindow(conds, c, ma6) {
   for (let i = 0; i < conds.length; i++) {
     const k = conds[i];
     const period = k.length > 3 ? k[3] : (k[0] === 'rsi' ? 14 : 6);
-    if (k[0] === 'trail') continue;      // 跟踪止盈没有固定触发价，卖点另算
+    if (k[0] === 'trail' || k[0] === 'streak') continue;   // 跟踪止盈/连跌天数没有固定触发价
     let f;
     if (k[0] === 'ma60') f = ma60Floor(c);
     else if (k[0] === 'ma250') f = maFloor(c, 250);
@@ -230,7 +242,7 @@ function simBuyPrice(conds, c, days) {
   return (lo + hi) / 2;
 }
 
-function hitTest(conds, rsi, bias6, price, ma60, ma250, up250, rsi10, bias5) {
+function hitTest(conds, rsi, bias6, price, ma60, ma250, up250, rsi10, bias5, streak) {
   for (let i = 0; i < conds.length; i++) {
     const ind = conds[i][0], op = conds[i][1], val = conds[i][2];
     const period = conds[i].length > 3 ? conds[i][3] : (ind === 'rsi' ? 14 : 6);
@@ -244,6 +256,9 @@ function hitTest(conds, rsi, bias6, price, ma60, ma250, up250, rsi10, bias5) {
       ok = !!up250;
     } else if (ind === 'trail') {
       return false;                      // 由 recalcRow 用持仓峰值单独判断
+    } else if (ind === 'streak') {
+      if (streak === undefined || streak === null) return false;
+      ok = op === '>=' ? streak >= val : (op === '<=' ? streak <= val : (op === '>' ? streak > val : streak < val));
     } else {
       let cur;
       if (ind === 'rsi') cur = period === 14 ? rsi : (rsi10 !== undefined && rsi10 !== null ? rsi10 : rsi);
@@ -267,7 +282,11 @@ function recalcRow(r, price, mktBull, dayHigh) {
   if (h.length < 20) return null;
   const lag = r.histDate ? (Date.parse(TODAY) - Date.parse(r.histDate)) / 864e5 : 99;
   if (!(lag >= 0 && lag <= 4)) return null;          // 基准太旧，宁可不算也不给错数
-  if (r.histDate === TODAY) h[h.length - 1] = price; else h.push(price);
+  const pushed = r.histDate !== TODAY;
+  if (!pushed) h[h.length - 1] = price; else h.push(price);
+  // 非交易日补的那根与昨收同价，不参与连跌计数（后端同口径）
+  let sh = h;
+  if (pushed && Math.abs(price - h[h.length - 2]) < 1e-9) sh = h.slice(0, -1);
 
   const ma6 = _avg(h.slice(-6));
   const sma60 = h.length >= 60 ? _avg(h.slice(-60)) : _avg(h);
@@ -284,8 +303,16 @@ function recalcRow(r, price, mktBull, dayHigh) {
   const bias5 = (price / ma5 - 1) * 100;
   const rsi10 = h.length >= 11 ? rsiN(h, 10) : rsi;
   const bc = parseRule(r.buy_rule), sc = parseRule(r.sell_rule);
+  const streak = downStreak(sh);
   let bw = critWindow(bc, h, ma6);
   const sw = critWindow(sc, h, ma6);
+  const streakReqCond = bc.find(k => k[0] === 'streak');
+  const streakReq = streakReqCond ? streakReqCond[2] : null;
+  let streakNeed = null;
+  if (streakReq !== null) {              // 状态条件：买点列显示进度，不报单一价格
+    streakNeed = Math.max(0, streakReq - streak);
+    bw = streakNeed === 0 ? [null, price, false, ''] : [null, null, false, '还需' + streakNeed + '天连跌'];
+  }
   const simDays = (r.bt && r.bt.buySim) || 0;
   if (simDays) {                                   // 走「N 日匀速」口径，与策略卡对齐
     const sp = simBuyPrice(bc, h, simDays);
@@ -296,7 +323,7 @@ function recalcRow(r, price, mktBull, dayHigh) {
   }
   const mktReq = (r.bt && r.bt.mkt) || null;
   const blocked = mktReq === 'bear' ? !!mktBull : (!!mktReq && !mktBull);
-  const bHit = hitTest(bc, rsi, bias6, price, sma60, sma250, up250, rsi10, bias5);
+  const bHit = hitTest(bc, rsi, bias6, price, sma60, sma250, up250, rsi10, bias5, streak);
 
   /* 跟踪止盈：卖点 = 持仓期最高价 × (1−N%)，没有固定值。
    * 持仓状态由后端按规则从前跑一遍得出（r.pos）；盘中创了新高就用实时最高价顶上去，
@@ -326,7 +353,7 @@ function recalcRow(r, price, mktBull, dayHigh) {
     ? (price >= sellPx - 1e-9)
     : (r.trail
       ? (!!pos && price <= sellPx + 1e-9)
-      : hitTest(sc, rsi, bias6, price, sma60, sma250, up250, rsi10, bias5));
+      : hitTest(sc, rsi, bias6, price, sma60, sma250, up250, rsi10, bias5, streak));
 
   const o = {};
   for (const k in r) o[k] = r[k];
@@ -344,6 +371,9 @@ function recalcRow(r, price, mktBull, dayHigh) {
   o.buy_lo = (bw[0] === null) ? null : Number(bw[0].toFixed(dec));
   o.nowin = !!bw[2];
   o.nowhy = bw[3] || '';
+  o.streak = streak;
+  o.streak_req = streakReq;
+  o.streak_need = streakNeed;
   o.sell = (sellPx === null) ? null : Number(sellPx.toFixed(dec));
   o.trail = r.trail || null;
   o.pos = pos;
@@ -405,8 +435,10 @@ function viewSlot() {
 function sortRows(rows) {
   const rank = { buy: 0, sell: 1, wait: 2 };
   const gb = r => r.nowin ? -999 :
-    ((r.gap_buy === null || r.gap_buy === undefined)
-      ? fallbackGap(r) : Number(r.gap_buy));
+    ((r.streak_need !== null && r.streak_need !== undefined && r.streak_need > 0)
+      ? -r.streak_need                       // 连跌进度：还差 N 天 ≈ 还需跌 N%，同尺度排序
+      : ((r.gap_buy === null || r.gap_buy === undefined)
+        ? fallbackGap(r) : Number(r.gap_buy)));
   return rows.slice().sort((a, b) => {
     const sa = effStatus(a), sb = effStatus(b);
     const ra = rank[sa] ?? 3, rb = rank[sb] ?? 3;
@@ -610,6 +642,11 @@ function cmpHeld(a, b) {
 // 它告诉你「至少要站上哪个价」，比一个光秃秃的「—」有用
 function buyCellHtml(r) {
   // 买点只按策略规则显示，与是否持股（填成本价）无关；止损另在持仓信息条显示。
+  // 连跌天数是状态条件：未够天数显示进度，够了才给当日收盘参考价。
+  if (r.streak_need !== null && r.streak_need !== undefined) {
+    if (r.streak_need > 0) return '<span class="dim">连跌 ' + r.streak + ' 天 · 还差 ' + r.streak_need + ' 天</span>';
+    return fmt(r.buy, pdec(r)) + '<i class="gap pos">连跌 ' + r.streak + ' 天</i>';
+  }
   if (r.nowin) {
     // 现价已在年线上时，「≥下界」不是买点而是「跌到这里就破线」，不显示数字
     const above = r.buy_lo && r.price && Number(r.price) >= Number(r.buy_lo);
