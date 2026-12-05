@@ -37,6 +37,10 @@ GitHub Actions 版数据抓取（替代沙箱内 update.py 的更新职责）
        「需要沪深300 < MA60（空头）」。两者都只在价格条件已触发时把 buy 降为 wait，
        并在行内标记原因；缺省不做大盘判断。
      · 前端 recalcRow 用同一规则读 bt.mkt 与重算后的 bull，保证实时与收盘归档不打架。
+ 10) 连跌天数指标（2026-12-05，配合紫江企业 600210）：
+     · 规则写法「连跌≥5天」，解析成 ('streak','>=',5)。hit() 用当日收盘序列倒数的
+       连续下跌根数判定；买点列显示「连跌N天·还差M天」，触发时显示当日收盘参考价，
+       没有单一价格解（连跌是状态条件，不是价位条件）。前端 recalcRow 同口径重算。
 """
 import datetime as dt
 import json
@@ -331,6 +335,19 @@ WATCH = [
     ("000951", "中国重汽", "MA250上 且 RSI14<60 且 BIAS6<-2.0%", "RSI14>62", "sz",
      {"n": 69, "win": 73.9, "total": 382.0, "stop": 12, "qfq": True, "mkt": True,
       "years": "2010-04 起 16.6 年"}),
+    # 2026-12-05 新增：紫江企业 600210（上海包装龙头 + 锂电铝塑膜）。
+    # 16.6 年死拿只 +52%（年化 2.5%）却扛 -75.6% 回撤；趋势突破/年线回调/BIAS 深跌
+    # 三类策略全部失效，唯一稳健正期望是「收盘价连跌≥5天买，RSI14>55卖，-12%止损」。
+    # 31 笔、胜率 80.6%、累计 +520%、年化 11.6%、回撤 25.6%、Calmar 0.45、
+    # 盈亏比 1.07、三段 +109/+48/+100 全正、去最大 5 笔仍 +48%、六起点全正。
+    # 连跌 4/5/6 天、卖 RSI 50~70、止损 10~15 都在 7%~14% 年化，参数在高原。
+    # 收益在衰减（2022 起年化 2.4%）、一年仅 1.9 笔、持仓时间 13%，属备用弹药型。
+    # 新增 streak 指标：买点列显示「连跌N天·还差M天」，连跌够 5 天标买入、当日收盘为参考价。
+    # 前复权口径（不复权年化 11.2% 与 11.6% 接近，但除息跳空会污染连跌计数）：bt.qfq=True。
+    # 当前(2026-12-04 现价6.17) 连跌 3 天、RSI 38，还差 2 天触发，空仓等待。
+    ("600210", "紫江企业", "连跌≥5天", "RSI14>55", "sh",
+     {"n": 31, "win": 80.6, "total": 520.0, "stop": 12, "qfq": True,
+      "years": "2010-04 起 16.6 年"}),
 ]
 ETF_CODES = {"515080", "515080H"}   # 515080H 为高频档策略行，与 515080 共用真实行情
 UA = {
@@ -566,6 +583,23 @@ def daily(symbol, days=400):
 
 # ---------------- 指标 ----------------
 
+def down_streak(closes):
+    """收盘价连续下跌天数：从最后一根往前数，收盘价低于前一根才计数，遇上涨/持平归零。
+
+    用于「连跌≥N天」这类状态条件——它不是价位条件，解不出单一买点价。
+    严格按「收盘价 < 昨收」计数（与回测口径一致，平价日也会打断）。
+    非交易日在主循环里补的那根与昨收相同的 bar 不参与计数，由调用方剔除。
+    """
+    c = np.asarray(closes, dtype=float)
+    k = 0
+    for i in range(len(c) - 1, 0, -1):
+        if c[i] < c[i - 1]:
+            k += 1
+        else:
+            break
+    return k
+
+
 def rsi_wilder(closes, n=14):
     c = np.asarray(closes, dtype=float)
     if len(c) < n + 1:
@@ -690,11 +724,19 @@ def sim_buy_price(conds, closes, days=5):
     return (lo + hi) / 2.0
 
 
-def resolve_buy(bc, closes, ma6, bt=None):
+def resolve_buy(bc, closes, ma6, bt=None, streak=None):
     """买点解析：默认走 critical_window 的夹逼/单日口径；
     bt 里声明了 buySim=N 的规则改用「N 个交易日匀速跌到位」反解（与策略卡同算法）。
     返回 (lo, hi, no_win, why)，与 critical_window 同签名。"""
     lo, hi, no_win, why = critical_window(bc, closes, ma6)
+    # 连跌天数：状态条件，无单一价格解。够天数 → 触发价 = 当日收盘（次日开盘成交）；
+    # 不够 → 不给假买点，记「还需N天连跌」让买点列显示进度。
+    for cond in bc:
+        if cond[0] == "streak":
+            need = max(0, int(cond[2]) - (down_streak(closes) if streak is None else streak))
+            if need == 0:
+                return (None, float(closes[-1]), False, "")
+            return (None, None, False, "还需%d天连跌" % need)
     days = (bt or {}).get("buySim")
     if days:
         sim = sim_buy_price(bc, closes, days)
@@ -727,6 +769,13 @@ def parse_rule(rule):
             op = "<" if "<" in part else ">"
             conds.append(("bias", op,
                           float(part.split(op, 1)[1].replace("%", "").replace("+", "")), 5))
+        elif "连跌" in part:
+            # 收盘价连续下跌天数：>=N 天触发。它是状态条件，不产生固定价格。
+            m = re.search(r"(\d+)\s*天", part)
+            if not m:
+                raise ValueError("无法解析: %s" % rule)
+            op = ">=" if (">=" in part or "≥" in part) else (">" if ">" in part else "<")
+            conds.append(("streak", op, float(m.group(1)), int(m.group(1))))
         elif part.startswith("MA250"):
             # 年线：上 = 收盘站上年线（解成下界），升 = 年线 20 日斜率向上（也解成下界）
             if "升" in part:
@@ -785,8 +834,8 @@ def critical_window(conds, closes, ma6):
     for cond in conds:
         ind, op, val = cond[0], cond[1], cond[2]
         period = cond[3] if len(cond) > 3 else (14 if ind == "rsi" else 6)
-        if ind == "trail":
-            continue                  # 跟踪止盈没有固定触发价：卖点由持仓峰值决定
+        if ind in ("trail", "streak"):
+            continue                  # 跟踪止盈/连跌天数没有固定触发价，另行处理
         if ind == "ma60":
             f = ma60_floor(closes)
         elif ind == "ma250":
@@ -864,7 +913,7 @@ def sell_line_price(conds, closes):
 
 
 def hit(conds, rsi, bias6, price=None, ma60=None, ma250=None, ma250up=None, peak=None,
-        rsi10=None, bias5=None):
+        rsi10=None, bias5=None, streak=None):
     # rsi/bias6 为 14/6 周期值；高频档用 rsi10/bias5（第4位 period 指定）。
     ok = True
     for cond in conds:
@@ -887,6 +936,17 @@ def hit(conds, rsi, bias6, price=None, ma60=None, ma250=None, ma250up=None, peak
                 ok = False
                 break
             ok = ok and price <= peak * (1 - val / 100.0)
+        elif ind == "streak":
+            if streak is None:
+                ok = False
+            elif op == ">=":
+                ok = streak >= val
+            elif op == "<=":
+                ok = streak <= val
+            elif op == ">":
+                ok = streak > val
+            else:
+                ok = streak < val
         else:
             if ind == "rsi":
                 cur = rsi if period == 14 else (rsi10 if rsi10 is not None else rsi)
@@ -1074,12 +1134,19 @@ def main():
                 dly = daily(sym, need)
             if len(dly) < 70:
                 raise RuntimeError("日线仅 %d 根" % len(dly))
-            if dly[-1][0] == today:
+            last_bar_date = dly[-1][0]
+            if last_bar_date == today:
                 d0, o0, _c0, h0, l0 = dly[-1]
                 dly[-1] = (d0, o0, price, max(h0, high), min(l0, low) if l0 > 0 else low)
             else:
                 dly.append((today, price, price, high, low))
             closes = [x[2] for x in dly]
+            # 非交易日补的那根 bar 与昨收同价，不能算作一次「平价打断连跌」。
+            # 只有补 bar 的实时价确实发生了变化（真实交易日尚未入库）才纳入连跌计数。
+            if last_bar_date != today and abs(price - closes[-2]) < 1e-9:
+                streak_closes = closes[:-1]
+            else:
+                streak_closes = closes
 
             ma6 = float(np.mean(closes[-6:]))
             sma60 = float(np.mean(closes[-60:]))
@@ -1096,7 +1163,10 @@ def main():
             ma5 = float(np.mean(closes[-5:]))
             bias5 = (price / ma5 - 1) * 100
             bc, sc = parse_rule(buy_rule), parse_rule(sell_rule)
-            buy_lo, buy_px, no_win, nowhy = resolve_buy(bc, closes, ma6, bt)
+            streak = down_streak(streak_closes)
+            streak_req = next((int(c[2]) for c in bc if c[0] == "streak"), None)
+            streak_need = max(0, streak_req - streak) if streak_req else None
+            buy_lo, buy_px, no_win, nowhy = resolve_buy(bc, closes, ma6, bt, streak=streak)
             # 跟踪止盈：卖点不是常数，先模拟出「按规则现在是否持仓、峰值多少」
             trail = next((c[2] for c in sc if c[0] == "trail"), None)
             pos = trail_pos(dly, bc, trail, bt.get("stop")) if trail else None
@@ -1123,12 +1193,13 @@ def main():
             else:
                 blocked = False
             buy_hit = hit(bc, rsi, bias6, price, sma60, sma250, up250,
-                          rsi10=rsi10, bias5=bias5)
+                          rsi10=rsi10, bias5=bias5, streak=streak)
             if take_profit and sell_px is not None:
                 sell_hit = price >= sell_px - 1e-9      # 固定止盈：到买点×(1+tp%) 即卖出信号
             else:
                 sell_hit = hit(sc, rsi, bias6, price, sma60, sma250, up250,
-                               pos["peak"] if pos else None, rsi10=rsi10, bias5=bias5)
+                               pos["peak"] if pos else None, rsi10=rsi10, bias5=bias5,
+                               streak=streak)
             if buy_hit:
                 status = "wait" if blocked else "buy"
             elif sell_hit:
@@ -1146,6 +1217,7 @@ def main():
                 "buy": None if buy_px is None else round(buy_px, 3 if code in ETF_CODES else 2),
                 "buy_lo": None if buy_lo is None else round(buy_lo, 3 if code in ETF_CODES else 2),
                 "nowin": bool(no_win), "nowhy": nowhy,
+                "streak": streak, "streak_req": streak_req, "streak_need": streak_need,
                 "ma60": round(sma60, 2),
                 "ma250": None if sma250 is None else round(sma250, 2),
                 "ma250up": up250,
@@ -1188,6 +1260,10 @@ def main():
                 log("      动态卖点：卖点 = %s 明日值 %.2f（每日滚动，不是固定价；"
                     "现价在其上方 %.1f%% 即已触发卖出）"
                     % (sell_dyn, sell_px, (price / sell_px - 1) * 100))
+            if streak_req:
+                log("      连跌 %d/%d 天：%s"
+                    % (streak, streak_req,
+                       "已触发，条件成立" if streak_need == 0 else "还差 %d 天" % streak_need))
             if sma250 and "MA250" in buy_rule:
                 log("      年线 %.2f %s %.2f%%  现价距年线 %+.1f%%"
                     % (sma250, "升" if up250 else "降",
