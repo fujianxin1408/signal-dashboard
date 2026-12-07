@@ -76,7 +76,8 @@ details.info p{margin-top:8px;line-height:1.8}
   <details class="info">
     <summary>筛选逻辑与卖出规则（点开）</summary>
     <p>
-    <b>急跌前提</b>：当日跌幅≤−3% 或 3 日累计≤−8%。<b>核心信号</b>：BIAS6≤−8% 且 RSI14≤25（20 日胜率约 68%）。<br>
+    <b>急跌前提</b>：当日跌幅≤−3% 或 3 日累计≤−8%。<b>核心信号</b>：BIAS6≤−8% 且 RSI14≤25（20 日胜率约 67%）；<b>观察信号</b>：BIAS6≤−6% 且 RSI14≤30，<b>另需放量&gt;1.5倍或 BIAS6≤−10% 确认</b>（双超卖+放量胜率 75.5%）。<b>一律要求 BIAS6 与 RSI14 双超卖共振，不再用单一指标放行</b>——单一 BIAS6≤−8% 胜率仅 59%、与无脑买 50.8% 相近，是最主要的噪声源。<br>
+    <b>已剔除 ST/*ST/退市股</b>：这类下跌多为退市风险或基本面恶化型，不适用超跌均值回归。全市场当日急跌只数仍在顶部显示作背景参考，但不再把几百只急跌股全铺到页面。<br>
     <b>精筛</b>：核心 + KDJ J&lt;0 + 放量 1.5~2.5 倍（剔除&gt;2.5 倍巨量，巨量多为下跌中继、胜率最低；回测 20 日胜率约 77%）；<b>次精筛</b>：核心 + J&lt;0（均收益最高 +9.91%）。<br>
     <b>买入</b>：信号当日收盘成立，次日开盘按触发价挂单。<b>卖出二选一</b>：① 收盘站上 MA20 次日开盘卖（胜率 71%）；② 持有 20~25 日收盘卖（均收益 +6.2%）。<b>止损 −10%</b> 盘中跌破即走，优先于卖点。别等 RSI 回 70（85% 等不到）。<br>
     <b>数据</b>：腾讯行情快照 + 前复权日线（避免除权跳空假信号）。<b>市盈率</b>为滚动PE(TTM)，负数显示"亏损"；<b>股息率</b>＝近12个月每股派息÷现价（税前，未分红显示"—"），数值越高越偏红利型。<br>
@@ -106,24 +107,25 @@ const table=(rows)=>{
   </tr></thead><tbody>${rows.map(T).join('')}</tbody></table></div>`;
 };
 function render(){
-  const all=(D.results||[]).slice().sort((a,b)=>(a.bias6??0)-(b.bias6??0));  // 全部候选，BIAS6 由深到浅
-  const core=all.filter(r=>r.core);
+  const all=(D.results||[]).slice().sort((a,b)=>(a.bias6??0)-(b.bias6??0));  // 双超卖共振信号，BIAS6 由深到浅
+  const core=all.filter(r=>r.core);                    // 双深度超卖（BIAS6<=-8 且 RSI<=25，胜率67%）
+  const obs=all.filter(r=>!r.core && r.obs);           // 次双超卖（BIAS6<=-6 且 RSI<=30，胜率65%）
   const fine=core.filter(r=>r.add_J&&r.add_vol);
   const mid=core.filter(r=>r.add_J&&!(r.add_J&&r.add_vol));
   document.getElementById('date').textContent=D.date||'—';
-  document.getElementById('sub').textContent=`全市场 ${D.total_scanned||0} 只扫描 · ${D.candidates||0} 只当日跌超 2.5% 候选 · 前复权口径`;
+  document.getElementById('sub').textContent=`全市场 ${D.total_scanned||0} 只扫描 · ${(D.sharp_n!=null?D.sharp_n:(D.candidates||0))} 只当日急跌 · 双超卖共振筛选 · 已剔除ST · 前复权口径`;
   document.getElementById('tiers').innerHTML=`
-    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · J&lt;0+放量1.5~2.5（胜率77%）</div></div>
-    <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · J&lt;0（均收益最高）</div></div>
-    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率68%）</div></div>
-    <div class="tier d"><div class="n">${all.length}</div><div class="l">全部候选 · 当日急跌</div></div>`;
-  document.getElementById('key').innerHTML=`<b>今日结果</b>：全市场急跌候选共 <b>${all.length}</b> 只（下表④全部），其中符合核心双超卖 <b>${core.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只。核心=RSI14 深度超卖；观察RSI未达核心但当日大跌。这只是统计概率清单，分批建仓 + −10% 止损。`;
+    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · 核心+J&lt;0+放量（胜率77%）</div></div>
+    <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · 核心+J&lt;0</div></div>
+    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率67%）</div></div>
+    <div class="tier d"><div class="n">${all.length}</div><div class="l">精选合计 · 含观察（已剔除ST）</div></div>`;
+  document.getElementById('key').innerHTML=`<b>今日结果</b>：全市场当日急跌 <b>${(D.sharp_n!=null?D.sharp_n:(D.candidates||0))}</b> 只，经「BIAS6+RSI14 双超卖共振 + 剔除ST」严格筛选后仅 <b>${all.length}</b> 只入选（核心双超卖 <b>${core.length}</b> 只、观察 <b>${obs.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只）。单一指标(如仅BIAS6≤−8)胜率仅59%、与无脑买相近，已不再单独放行。统计概率清单，分批建仓 + −10% 止损。`;
   const list=document.getElementById('list');
   list.innerHTML=`
-    <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
-    <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">未要求放量</span></div>${table(mid)}</div>
-    <div class="card"><div class="bar">③ 全部核心信号<span class="d">按 BIAS6 由深到浅</span></div>${table(core)}</div>
-    <div class="card"><div class="bar">④ 全部候选信号（含观察）<span class="d">当日急跌全部 ${all.length} 只，按 BIAS6 由深到浅；核心/观察见名称标签</span></div>${table(all)}</div>`;
+    <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，胜率77%，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
+    <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">核心双超卖 + J&lt;0，未要求放量</span></div>${table(mid)}</div>
+    <div class="card"><div class="bar">③ 核心信号 · 双超卖<span class="d">BIAS6≤−8% 且 RSI14≤25 · 胜率67% · 按 BIAS6 由深到浅</span></div>${table(core)}</div>
+    <div class="card"><div class="bar">④ 观察信号 · 次双超卖+确认<span class="d">BIAS6≤−6% 且 RSI14≤30，另需放量&gt;1.5倍 或 BIAS6≤−10% · 未达核心深度但经量能/深度确认</span></div>${table(obs)}</div>`;
 }
 render();
 </script>
