@@ -119,13 +119,25 @@ function render(){
     <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · 核心+J&lt;0</div></div>
     <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率67%）</div></div>
     <div class="tier d"><div class="n">${all.length}</div><div class="l">精选合计 · 含观察（已剔除ST）</div></div>`;
-  document.getElementById('key').innerHTML=`<b>今日结果</b>：全市场当日急跌 <b>${(D.sharp_n!=null?D.sharp_n:(D.candidates||0))}</b> 只，经「BIAS6+RSI14 双超卖共振 + 剔除ST」严格筛选后仅 <b>${all.length}</b> 只入选（核心双超卖 <b>${core.length}</b> 只、观察 <b>${obs.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只）。单一指标(如仅BIAS6≤−8)胜率仅59%、与无脑买相近，已不再单独放行。统计概率清单，分批建仓 + −10% 止损。`;
+  const sharp=(D.sharp_n!=null?D.sharp_n:(D.candidates||0));
+  document.getElementById('key').innerHTML = all.length
+    ? `<b>今日结果</b>：全市场当日急跌 <b>${sharp}</b> 只，经「BIAS6+RSI14 双超卖共振 + 剔除ST」严格筛选后仅 <b>${all.length}</b> 只入选（核心双超卖 <b>${core.length}</b> 只、观察 <b>${obs.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只）。单一指标(如仅BIAS6≤−8)胜率仅59%、与无脑买相近，已不再单独放行。统计概率清单，分批建仓 + −10% 止损。`
+    : `<b>今日结果</b>：全市场当日急跌 <b>${sharp}</b> 只，无一只通过「BIAS6+RSI14 双超卖共振」（或达标者为 ST/*ST 已剔除）。今天不勉强出手，空仓等下一次。`;
   const list=document.getElementById('list');
+  if(!all.length){
+    list.innerHTML=`<div class="card"><div class="bar">今日无信号 · 原因说明</div>
+      <div class="empty" style="text-align:left;line-height:1.9;padding:14px 18px">
+      今天没有一只通过「BIAS6+RSI14 双超卖共振」，或达标者属 ST/*ST 已被剔除。<br>
+      <b>常见原因</b>：① <b>单日首跌</b>——指数靠权重护住、个股普跌，多数标的 RSI14 仍在 30~45，还没跌透；② <b>高位补跌</b>——前期涨幅大，一根大阴线后 RSI 仍在 35 以上，不属于超跌反弹；③ <b>达标即 ST</b>——双超卖的多为 ST/*ST，按规则剔除。<br>
+      <b>怎么做</b>：等第二、三根阴线，RSI 进入 25~30 再触发；不必因为「跌得多」提前进场。
+      </div></div>`;
+  }else{
   list.innerHTML=`
     <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，胜率77%，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
     <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">核心双超卖 + J&lt;0，未要求放量</span></div>${table(mid)}</div>
     <div class="card"><div class="bar">③ 核心信号 · 双超卖<span class="d">BIAS6≤−8% 且 RSI14≤25 · 胜率67% · 按 BIAS6 由深到浅</span></div>${table(core)}</div>
     <div class="card"><div class="bar">④ 观察信号 · 次双超卖+确认<span class="d">BIAS6≤−6% 且 RSI14≤30，另需放量&gt;1.5倍 或 BIAS6≤−10% · 未达核心深度但经量能/深度确认</span></div>${table(obs)}</div>`;
+  }
 }
 render();
 </script>
