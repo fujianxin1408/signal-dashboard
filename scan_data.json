@@ -1,7 +1,31 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-14",
  "total_scanned": 5349,
- "candidates": 551,
- "sharp_n": 405,
- "results": []
+ "candidates": 247,
+ "sharp_n": 190,
+ "results": [
+  {
+   "code": "000656",
+   "name": "金科股份",
+   "price": 0.78,
+   "chg": -10.34,
+   "pe": 0.21,
+   "bias6": -13.65,
+   "rsi14": 28.9,
+   "rsi6": 18.5,
+   "j": 4.5,
+   "bias20": -16.84,
+   "dev60": -26.99,
+   "ret": -10.34,
+   "cum3": -15.22,
+   "vr": 2.49,
+   "turn": 13.36,
+   "core": false,
+   "obs": true,
+   "add_J": false,
+   "add_vol": true,
+   "add_lowopen": true,
+   "dv": 0.0
+  }
+ ]
 }
