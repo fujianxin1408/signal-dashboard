@@ -459,7 +459,7 @@ function fallbackGap(r) {
 
 // 只有 ETF 才有 3 位小数（最小变动 0.001），普通 A 股一律 2 位。
 // 旧版用「价格 < 10 元」来猜 3 位，会把海澜之家 6.17 显示成 6.170 这类假 3 位。
-const ETF_CODES = { '515080': true, '515080H': true };
+const ETF_CODES = { '515080': true, '515080H': true, '520550': true, '159545': true };
 function pdec(r) { return (r && ETF_CODES[r.code]) ? 3 : 2; }
 
 function fmt(n, d) {
