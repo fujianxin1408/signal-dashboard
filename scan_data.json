@@ -1,15 +1,15 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-16",
  "total_scanned": 5349,
- "candidates": 554,
- "sharp_n": 400,
+ "candidates": 355,
+ "sharp_n": 122,
  "results": [
   {
    "code": "000656",
    "name": "金科股份",
-   "price": 0.7,
-   "chg": -10.26,
-   "pe": 0.18,
+   "price": 0.63,
+   "chg": -10.0,
+   "pe": 0.17,
    "bias6": -18.29,
    "rsi14": 24.3,
    "rsi6": 13.2,
@@ -30,9 +30,9 @@
   {
    "code": "000926",
    "name": "福星股份",
-   "price": 1.12,
-   "chg": -9.68,
-   "pe": -0.29,
+   "price": 1.08,
+   "chg": -3.57,
+   "pe": -0.28,
    "bias6": -7.95,
    "rsi14": 24.3,
    "rsi6": 21.6,
@@ -47,7 +47,7 @@
    "obs": true,
    "add_J": false,
    "add_vol": true,
-   "add_lowopen": true,
+   "add_lowopen": false,
    "dv": 0.0
   }
  ]
