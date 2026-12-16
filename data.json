@@ -7,7 +7,7 @@
  },
  "slots": {
   "intraday": {
-   "ts": "19:57",
+   "ts": "23:44",
    "label": "盘中扫描",
    "target": null,
    "skew": null,
@@ -4711,6 +4711,6 @@
    }
   }
  },
- "updated": "2026-12-16 19:57",
+ "updated": "2026-12-16 23:44",
  "updated_slot": "intraday"
 }
