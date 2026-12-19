@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- build-trigger: pe-dv-column -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>急跌稳股 · 每日筛选</title>
+<title>急跌稳股 · 核心+高股息（股息率&gt;4%）</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f5f7;color:#1a1a1a;padding:14px 16px 24px;line-height:1.5}
@@ -22,9 +22,11 @@ h1{font-size:18px;font-weight:600}
 .tier .l{font-size:12px;color:#8a8f98;margin-top:2px}
 .tier.a .n{color:#c0392b}.tier.b .n{color:#d98324}.tier.c .n{color:#2c7fb8}.tier.d .n{color:#6b7280}
 .key{background:#fff4e0;border:1px solid #f0d9a0;border-radius:9px;padding:11px 15px;font-size:13px;color:#7a5b12;margin:10px 0}
+.banner{background:#fff1f0;border:1px solid #ffc9c2;color:#a61b1b;border-radius:10px;padding:10px 14px;font-size:13px;margin:10px 0;font-weight:600;line-height:1.7}
 .card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:14px}
-.bar{padding:10px 14px;background:#fcfcfd;border-bottom:1px solid #f0f0f2;font-size:14px;font-weight:600;border-radius:12px 12px 0 0}
-.bar .d{font-weight:400;color:#9a9ea6;font-size:12px;margin-left:8px}
+.bar{padding:10px 14px;background:#fcfcfd;border-bottom:1px solid #f0f0f2;font-size:14px;font-weight:600;border-radius:12px 12px 0 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar .d{font-weight:400;color:#9a9ea6;font-size:12px}
+.bar .sp{flex:1}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:340px}
 th{background:#fafafb;color:#7d828b;font-weight:500;text-align:right;padding:8px 10px;font-size:12.5px;position:sticky;top:0;white-space:nowrap}
@@ -40,12 +42,36 @@ tr:hover td{background:#fafbfd}
 .mini{font-size:11.5px;color:#b0b3ba}
 .tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;background:#fde8e8;color:#c0392b;margin-left:4px}
 .tag.v{background:#fff0e0;color:#b26a00}
-.tag.obs{background:#eef1f5;color:#6b7280}
+.tag.m{background:#fff4e6;color:#d98324}
 .empty{padding:26px;text-align:center;color:#b0b3ba;font-size:13px}
 .foot{text-align:center;font-size:12px;color:#b0b3ba;padding:16px 0 4px}
 details.info{margin-top:10px;background:#fff;border-radius:10px;padding:10px 15px;font-size:12.5px;color:#777}
 details.info summary{cursor:pointer;color:#8a8f98}
 details.info p{margin-top:8px;line-height:1.8}
+/* —— 持仓提醒 —— */
+.poswrap{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);margin-bottom:10px;overflow:hidden}
+.poslist{padding:8px 12px 12px;display:grid;gap:8px}
+.posempty{padding:12px 14px 14px;color:#9a9ea6;font-size:12.5px;line-height:1.7}
+.pc{border:1px solid #eceef1;border-radius:10px;padding:10px 12px;background:#fff}
+.pc.due{border-color:#f1aeb5;background:#fff5f5}
+.pc-top{display:flex;align-items:center;gap:6px;font-size:14px;flex-wrap:wrap}
+.pc-top .nm{font-weight:600}
+.pc-top .sp{flex:1}
+.pc-meta{margin-top:6px;font-size:12.5px;color:#555;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pc-meta input[type=date]{border:1px solid #d9dce1;border-radius:6px;padding:2px 6px;font-size:12px;color:#333;background:#fff}
+.pc-prog{height:6px;background:#f0f1f3;border-radius:3px;margin-top:8px;overflow:hidden}
+.pc-prog i{display:block;height:100%;background:#4c6ef5;border-radius:3px;transition:width .2s}
+.pc.due .pc-prog i{background:#c0392b}
+.pc-st{margin-top:6px;font-size:12.5px;color:#555}
+.pc.due .pc-st{color:#c0392b;font-weight:600}
+.btn{border:1px solid #d9dce1;background:#fff;color:#3d4450;border-radius:7px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f5f6f8}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.pri{background:#fff0ee;border-color:#f0c9c2;color:#c0392b}
+.buy{border:1px solid #f0c9c2;background:#fff5f3;color:#c0392b;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.buy:hover{background:#ffe9e5}
+.buy:disabled{border-color:#e5e7eb;background:#f7f8fa;color:#9aa0a8;cursor:default}
+.held{color:#8a8f98;font-size:12px}
 @media(max-width:640px){
   body{padding:10px 9px 18px}
   th,td{padding:7px 4px;font-size:12px}
@@ -53,7 +79,10 @@ details.info p{margin-top:8px;line-height:1.8}
   .code{display:block;margin-left:0;font-size:11px}
   .nm{font-size:12px}
   .tag{width:7px;height:7px;padding:0;overflow:hidden;text-indent:-999px;vertical-align:middle;margin-left:3px;border-radius:50%}
+  .tag.m,.tag.v{width:auto;height:auto;padding:1px 5px;text-indent:0;border-radius:4px}
   h1{font-size:16px}
+  .pe{display:none}
+  .pc-meta{font-size:12px}
 }
 </style>
 </head>
@@ -62,11 +91,24 @@ details.info p{margin-top:8px;line-height:1.8}
   <div class="head">
     <div class="h1row">
       <a class="back" href="index.html">← 自选信号</a>
-      <h1>急跌稳股 · 每日筛选</h1>
+      <h1>急跌稳股 · 核心 + 股息率&gt;4%</h1>
       <span class="datebadge" id="date">—</span>
     </div>
     <div class="sub" id="sub">—</div>
     <div class="tiers" id="tiers"></div>
+  </div>
+
+  <div id="dueBanner"></div>
+
+  <div class="poswrap">
+    <div class="bar">持仓卖出提醒 · 持有满 20 个交易日
+      <span class="d">点名单里的「记买入」开始倒计时</span>
+      <span class="sp"></span>
+      <button class="btn" id="notifyBtn" type="button">开启浏览器提醒</button>
+      <button class="btn" id="icsBtn" type="button">导出日历(.ics)</button>
+      <button class="btn pri" id="clearPos" type="button">清空</button>
+    </div>
+    <div class="poslist" id="posList"></div>
   </div>
 
   <div class="key" id="key">—</div>
@@ -74,14 +116,13 @@ details.info p{margin-top:8px;line-height:1.8}
   <div id="list"></div>
 
   <details class="info">
-    <summary>筛选逻辑与卖出规则（点开）</summary>
+    <summary>筛选逻辑与 20 日卖出提醒说明（点开）</summary>
     <p>
-    <b>急跌前提</b>：当日跌幅≤−3% 或 3 日累计≤−8%。<b>核心信号</b>：BIAS6≤−8% 且 RSI14≤25（20 日胜率约 67%）；<b>观察信号</b>：BIAS6≤−6% 且 RSI14≤30，<b>另需放量&gt;1.5倍或 BIAS6≤−10% 确认</b>（双超卖+放量胜率 75.5%）。<b>一律要求 BIAS6 与 RSI14 双超卖共振，不再用单一指标放行</b>——单一 BIAS6≤−8% 胜率仅 59%、与无脑买 50.8% 相近，是最主要的噪声源。<br>
-    <b>已剔除 ST/*ST/退市股</b>：这类下跌多为退市风险或基本面恶化型，不适用超跌均值回归。全市场当日急跌只数仍在顶部显示作背景参考，但不再把几百只急跌股全铺到页面。<br>
-    <b>精筛</b>：核心 + KDJ J&lt;0 + 放量 1.5~2.5 倍（剔除&gt;2.5 倍巨量，巨量多为下跌中继、胜率最低；回测 20 日胜率约 77%）；<b>次精筛</b>：核心 + J&lt;0（均收益最高 +9.91%）。<br>
-    <b>买入</b>：信号当日收盘成立，次日开盘按触发价挂单。<b>卖出二选一</b>：① 收盘站上 MA20 次日开盘卖（胜率 71%）；② 持有 20~25 日收盘卖（均收益 +6.2%）。<b>止损 −10%</b> 盘中跌破即走，优先于卖点。别等 RSI 回 70（85% 等不到）。<br>
-    <b>数据</b>：腾讯行情快照 + 前复权日线（避免除权跳空假信号）。<b>市盈率</b>为滚动PE(TTM)，负数显示"亏损"；<b>股息率</b>＝近12个月每股派息÷现价（税前，未分红显示"—"），数值越高越偏红利型。<br>
-    <b>注意</b>：这是统计概率，不是买入建议；分批建仓、严格止损，基本面恶化型下跌不适用。BIAS6/RSI14/J值/量比/换手率等筛选指标已从名单中隐藏，仅保留在后台数据中用于分层。
+    <b>本模块只关注一种信号：核心双超卖 + 股息率&gt;4%。</b><br>
+    <b>① 急跌前提</b>：当日跌幅≤−3% 或 3 日累计≤−8%。<b>② 核心双超卖</b>：BIAS6≤−8% 且 RSI14≤25（不能只看单一指标：单一 BIAS6≤−8% 20日胜率仅 59%，与无脑买相近）。<b>③ 股息率&gt;4%</b>：近 12 个月已实施现金分红 ÷ 现价，高于 4% 才保留（2016–2026 回测：核心加股息过滤后 20 日胜率 72.5%→79.8%、平均净收益 +8.7%→+11.2%；三重共振精筛 84.8% / +14.7%）。<b>已剔除 ST/*ST/退市股</b>。<br>
+    <b>回测口径</b>：收盘出信号，<b>次日开盘买入，持有 20 个交易日收盘卖出</b>（双边费用 0.2%），−10% 止损。<b>“不割肉”</b>（拿到回本才卖）11 年胜率 90.6%、均 +4.0%，但 31% 曾浮亏超 20%；30 年（1997–2026）核心+股息&gt;4%：20 日胜率 76.1% / 均 +10.24%。股息率是过滤器不是保本承诺（警惕一次性分红、爆雷前高分红等股息陷阱）。<br>
+    <b>20 日卖出提醒怎么用</b>：在下方名单点「记买入」，会按<b>点击当天</b>（非交易日自动顺延到下一交易日）记为买入日，并自动算出第 20 个交易日（← 卖出日，收盘前卖出）。持仓卡片可改买入日、可标记「已卖出」。点「开启浏览器提醒」后，到期当天打开本页会弹系统通知；点「导出日历(.ics)」导入手机日历，卖出日 14:30（北京时间）会提醒。提醒记录保存在本机浏览器本地存储中，换设备/清缓存不会同步。<br>
+    <b>注意</b>：卖出日按周一至周五估算（未逐日剔除法定节假日，遇长假顺延，以交易日历/交易所为准）。以上为历史统计概率，不构成投资建议；分批小仓、严格止损。
     </p>
   </details>
   <div class="foot">信号为收盘价计算的技术指标触发，仅供参考，不构成投资建议</div>
@@ -91,55 +132,252 @@ const D = __SCAN_DATA__;
 const f=(x,n=1)=> (x==null?'—':Number(x).toFixed(n));
 const peTxt=(v)=> (v==null?'—':(v<0?'亏损':Number(v).toFixed(1)));
 const dvTxt=(v)=> (v==null?'—':(v>0?'<span class="dv">'+Number(v).toFixed(2)+'%</span>':'—'));
-const T=(r)=>{
-  const chg = r.chg<0?'dn':'up';
-  const tags = (r.core?'<span class="tag">核心</span>':'<span class="tag obs">观察</span>')+(r.add_J?'<span class="tag v">J&lt;0</span>':'')+(r.add_vol?'<span class="tag v">放量</span>':'');
+
+/* ---------- 日期 / 交易日 ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const a=String(s).split('-').map(Number); return new Date(a[0],a[1]-1,a[2]);};
+const WD=['日','一','二','三','四','五','六'];
+const wd=s=>'周'+WD[parseYmd(s).getDay()];
+const CAL=new Set(D.cal||[]);
+const CAL_FIRST=(D.cal||[])[0]||D.date||'';
+const CAL_LAST=(D.cal||[]).slice(-1)[0]||D.date||'';
+function isTD(s){
+  if(CAL.has(s)) return true;
+  const d=parseYmd(s), w=d.getDay();
+  if(w===0||w===6) return false;
+  if(s>CAL_LAST||s<CAL_FIRST) return true;   // 日历范围之外：按工作日估算
+  return false;                               // 日历范围内但非交易日（节假日）
+}
+/* 买入日起第 20 个交易日（买入日=第1天；买入日非交易日则顺延到下一交易日） */
+function plan(buyDate){
+  if(!buyDate) return null;
+  let d=parseYmd(buyDate);
+  if(isNaN(d.getTime())) return null;
+  let guard=0;
+  while(!isTD(ymd(d)) && guard++<30) d.setDate(d.getDate()+1);
+  const start=ymd(d);
+  const seq=[start];
+  const cur=new Date(d.getTime());
+  guard=0;
+  while(seq.length<20 && guard++<90){
+    cur.setDate(cur.getDate()+1);
+    const s=ymd(cur);
+    if(isTD(s)) seq.push(s);
+  }
+  const sell=seq[seq.length-1];
+  const today=ymd(new Date());
+  const passed=seq.filter(x=>x<=today).length;
+  return {start,sell,seq,passed,left:Math.max(0,20-passed),today,due:today>=sell,over:today>sell};
+}
+
+/* ---------- 持仓存储 ---------- */
+const PKEY='signal_scan_pos_v1';
+const loadPos=()=>{try{const a=JSON.parse(localStorage.getItem(PKEY)||'[]'); return Array.isArray(a)?a:[];}catch(e){return [];}};
+const savePos=a=>{try{localStorage.setItem(PKEY,JSON.stringify(a));}catch(e){} renderAll();};
+function addPos(code){
+  const r=(D.results||[]).find(x=>x.code===code); if(!r) return;
+  const ps=loadPos();
+  if(ps.some(p=>p.code===code)){ alert('该股已在持仓提醒中，可在顶部卡片里修改买入日或标记已卖出。'); return; }
+  ps.push({code:r.code,name:r.name,buyDate:ymd(new Date()),buyPrice:r.price});
+  savePos(ps);
+}
+
+/* ---------- 浏览器通知 ---------- */
+function notifyDue(){
+  try{
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    const KEY='signal_scan_notified_v1';
+    let done={}; try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
+    let changed=false;
+    loadPos().forEach(p=>{
+      const pl=plan(p.buyDate); if(!pl||!pl.due) return;
+      const k=p.code+'|'+p.buyDate+'|'+pl.sell;
+      if(done[k]) return;
+      done[k]=1; changed=true;
+      try{ new Notification('卖出提醒：'+p.name+'('+p.code+')',{body:'已持有满20个交易日（卖出日 '+pl.sell+'），按策略今日收盘前卖出。'}); }catch(e){}
+    });
+    if(changed) localStorage.setItem(KEY,JSON.stringify(done));
+  }catch(e){}
+}
+function syncNotifyBtn(){
+  const b=document.getElementById('notifyBtn'); if(!b) return;
+  if(!('Notification' in window)){ b.textContent='浏览器不支持通知'; b.disabled=true; return; }
+  if(Notification.permission==='granted'){ b.textContent='浏览器提醒已开启'; b.disabled=true; }
+  else if(Notification.permission==='denied'){ b.textContent='浏览器通知被禁用'; b.disabled=true; }
+  else { b.textContent='开启浏览器提醒'; b.disabled=false; }
+}
+
+/* ---------- 导出 .ics ---------- */
+function icsEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');}
+function buildICS(items){
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//signal-dashboard//scan-core-dy4//CN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const now=new Date(); const stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+'T'+pad(now.getUTCHours())+pad(now.getUTCMinutes())+pad(now.getUTCSeconds())+'Z';
+  items.forEach(p=>{
+    const pl=plan(p.buyDate); if(!pl) return;
+    const d=pl.sell.replace(/-/g,'');
+    L.push('BEGIN:VEVENT');
+    L.push('UID:'+p.code+'-'+p.buyDate+'@signal-dashboard');
+    L.push('DTSTAMP:'+stamp);
+    L.push('DTSTART:'+d+'T063000Z');   // 北京时间 14:30
+    L.push('DTEND:'+d+'T070000Z');     // 北京时间 15:00
+    L.push('SUMMARY:'+icsEsc('卖出提醒 '+p.name+'('+p.code+') 持有满20个交易日'));
+    L.push('DESCRIPTION:'+icsEsc('买入日 '+p.buyDate+'（第1个交易日），'+pl.sell+' 为第20个交易日，按策略收盘前卖出。买入价 '+p.buyPrice+'。急跌稳股·核心+股息>4%。'));
+    L.push('BEGIN:VALARM');
+    L.push('ACTION:DISPLAY');
+    L.push('DESCRIPTION:'+icsEsc('收盘前卖出 '+p.name+'('+p.code+')'));
+    L.push('TRIGGER:-PT10M');
+    L.push('END:VALARM');
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.join('\r\n');
+}
+function exportICS(){
+  const ps=loadPos();
+  if(!ps.length){ alert('还没有持仓记录，先在名单里点「记买入」。'); return; }
+  const blob=new Blob(['\ufeff'+buildICS(ps)],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='急跌稳股_卖出提醒.ics';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},800);
+}
+
+/* ---------- 渲染：持仓提醒 ---------- */
+function renderPos(){
+  const ps=loadPos();
+  const list=document.getElementById('posList');
+  const banner=document.getElementById('dueBanner');
+  if(!ps.length){
+    list.innerHTML='<div class="posempty">暂无持仓。点击下方名单里的「记买入」，自动按 <b>第 20 个交易日收盘前卖出</b> 倒计时；到期当天本页顶部会红色提醒。</div>';
+    banner.innerHTML='';
+  }else{
+    const due=[]; const cards=[];
+    const today=ymd(new Date());
+    ps.forEach((p,idx)=>{
+      const pl=plan(p.buyDate);
+      if(!pl){ return; }
+      const pct=Math.min(100,Math.max(0,pl.passed/20*100));
+      let st;
+      if(pl.due){
+        const od=pl.over?'（已过卖出日，请尽快按策略卖出）':'';
+        st='⏰ '+(pl.over?'已到期':'今日到期')+'：'+pl.sell+' 是第20个交易日，收盘前卖出 '+od;
+        due.push(p.name+'('+p.code+')');
+      }else if(today<pl.start){
+        st='买入日 '+pl.start+'（'+wd(pl.start)+'）起算，第20个交易日为 '+pl.sell+'（'+wd(pl.sell)+'）';
+      }else{
+        st='已持有 '+pl.passed+' / 20 个交易日 · 剩余 '+pl.left+' 个交易日 · 卖出日 '+pl.sell+'（'+wd(pl.sell)+'）';
+      }
+      cards.push(`<div class="pc${pl.due?' due':''}">
+        <div class="pc-top"><span class="nm">${p.name}</span><span class="code" style="margin-left:0">${p.code}</span>
+          <span class="sp"></span>
+          <button class="btn sell-btn" type="button" data-idx="${idx}">✓ 已卖出</button>
+        </div>
+        <div class="pc-meta">买入日 <input type="date" data-idx="${idx}" value="${p.buyDate}" max="2099-12-31">
+          <span>买入价 ${f(p.buyPrice,2)}</span>
+          <span>起算日 ${pl.start}（${wd(pl.start)}）</span>
+        </div>
+        <div class="pc-prog"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <div class="pc-st">${st}</div>
+      </div>`);
+    });
+    list.innerHTML=cards.join('')||'<div class="posempty">暂无有效持仓记录。</div>';
+    banner.innerHTML=due.length?`<div class="banner">⏰ 卖出提醒：${due.join('、')} 已持有满 20 个交易日，按策略今日收盘前卖出（−10% 止损优先）。</div>`:'';
+  }
+  syncNotifyBtn();
+}
+
+/* ---------- 渲染：名单 ---------- */
+const T=(r,held)=>{
+  const chg=r.chg<0?'dn':'up';
+  const tierTag = r.tier==='fine'?'<span class="tag">精筛</span>':(r.tier==='mid'?'<span class="tag m">次精筛</span>':'<span class="tag">核心</span>');
+  const tags = tierTag+(r.add_J?'<span class="tag v">J&lt;0</span>':'')+(r.add_vol?'<span class="tag v">放量</span>':'');
+  const act = held
+    ? '<span class="held">已记入</span>'
+    : `<button class="buy" type="button" data-code="${r.code}">记买入</button>`;
   return `<tr>
     <td class="code">${r.code}</td><td class="nm">${r.name}${tags}</td>
     <td>${f(r.price,2)}</td><td class="${chg}">${r.chg>0?'+':''}${f(r.chg)}%</td>
-    <td class="${r.pe!=null&&r.pe<0?'loss':''}">${peTxt(r.pe)}</td><td>${dvTxt(r.dv)}</td>
+    <td class="pe ${r.pe!=null&&r.pe<0?'loss':''}">${peTxt(r.pe)}</td><td>${dvTxt(r.dv)}</td>
+    <td>${act}</td>
   </tr>`;
 };
-const table=(rows)=>{
+const table=(rows,heldSet)=>{
   if(!rows.length) return '<div class="empty">今日无符合该条件的标的</div>';
   return `<div class="tw"><table><thead><tr>
-    <th>代码</th><th>名称</th><th>收盘价</th><th>当日</th><th>市盈率</th><th>股息率</th>
-  </tr></thead><tbody>${rows.map(T).join('')}</tbody></table></div>`;
+    <th>代码</th><th>名称</th><th>收盘价</th><th>当日</th><th class="pe">市盈率</th><th>股息率</th><th>提醒</th>
+  </tr></thead><tbody>${rows.map(r=>T(r,heldSet.has(r.code))).join('')}</tbody></table></div>`;
 };
-function render(){
-  const all=(D.results||[]).slice().sort((a,b)=>(a.bias6??0)-(b.bias6??0));  // 双超卖共振信号，BIAS6 由深到浅
-  const core=all.filter(r=>r.core);                    // 双深度超卖（BIAS6<=-8 且 RSI<=25，胜率67%）
-  const obs=all.filter(r=>!r.core && r.obs);           // 次双超卖（BIAS6<=-6 且 RSI<=30，胜率65%）
-  const fine=core.filter(r=>r.add_J&&r.add_vol);
-  const mid=core.filter(r=>r.add_J&&!(r.add_J&&r.add_vol));
+function renderList(){
+  const all=(D.results||[]).slice().sort((a,b)=>(a.bias6??0)-(b.bias6??0));
+  const fine=all.filter(r=>r.tier==='fine');
+  const mid=all.filter(r=>r.tier==='mid');
+  const core=all.filter(r=>r.tier!=='fine'&&r.tier!=='mid');
+  const heldSet=new Set(loadPos().map(p=>p.code));
+  const coreN=(D.core_n!=null?D.core_n:(all.length));
   document.getElementById('date').textContent=D.date||'—';
-  document.getElementById('sub').textContent=`全市场 ${D.total_scanned||0} 只扫描 · ${(D.sharp_n!=null?D.sharp_n:(D.candidates||0))} 只当日急跌 · 双超卖共振筛选 · 已剔除ST · 前复权口径`;
+  document.getElementById('sub').textContent=`全市场 ${D.total_scanned||0} 只扫描 · ${(D.sharp_n!=null?D.sharp_n:(D.candidates||0))} 只当日急跌 · 核心双超卖 ${coreN} 只 → 股息率>4% 达标 ${all.length} 只 · 次日开盘买 / 第20个交易日收盘卖`;
   document.getElementById('tiers').innerHTML=`
-    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · 核心+J&lt;0+放量（胜率77%）</div></div>
+    <div class="tier a"><div class="n">${fine.length}</div><div class="l">精筛 · 核心+J&lt;0+放量</div></div>
     <div class="tier b"><div class="n">${mid.length}</div><div class="l">次精筛 · 核心+J&lt;0</div></div>
-    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 双超卖（胜率67%）</div></div>
-    <div class="tier d"><div class="n">${all.length}</div><div class="l">精选合计 · 含观察（已剔除ST）</div></div>`;
+    <div class="tier c"><div class="n">${core.length}</div><div class="l">核心 · 仅双超卖（<b>全部已过股息率&gt;4%</b>）</div></div>
+    <div class="tier d"><div class="n">${all.length} / ${coreN}</div><div class="l">股息率&gt;4% 达标 / 今日核心双超卖</div></div>`;
   const sharp=(D.sharp_n!=null?D.sharp_n:(D.candidates||0));
+  const top=(D.core_top||[]).filter(x=>x.dv!=null);
+  const topTxt=top.length?('（核心中股息率最高：'+top.map(x=>x.name+' '+Number(x.dv).toFixed(2)+'%').join('、')+'，均未达到 4%）'):'';
   document.getElementById('key').innerHTML = all.length
-    ? `<b>今日结果</b>：全市场当日急跌 <b>${sharp}</b> 只，经「BIAS6+RSI14 双超卖共振 + 剔除ST」严格筛选后仅 <b>${all.length}</b> 只入选（核心双超卖 <b>${core.length}</b> 只、观察 <b>${obs.length}</b> 只、三重共振精筛 <b>${fine.length}</b> 只）。单一指标(如仅BIAS6≤−8)胜率仅59%、与无脑买相近，已不再单独放行。统计概率清单，分批建仓 + −10% 止损。`
-    : `<b>今日结果</b>：全市场当日急跌 <b>${sharp}</b> 只，无一只通过「BIAS6+RSI14 双超卖共振」（或达标者为 ST/*ST 已剔除）。今天不勉强出手，空仓等下一次。`;
+    ? `<b>今日结果</b>：全市场急跌 <b>${sharp}</b> 只 → 核心双超卖 <b>${coreN}</b> 只 → 其中股息率&gt;4% 仅 <b>${all.length}</b> 只入选（精筛 ${fine.length}、次精筛 ${mid.length}、核心 ${core.length}）。按回测口径：<b>次日开盘买入，持有 20 个交易日收盘卖出</b>，−10% 止损；点右侧「记买入」自动倒计时。`
+    : `<b>今日结果</b>：全市场急跌 <b>${sharp}</b> 只 → 核心双超卖 <b>${coreN}</b> 只 → 其中<b>股息率&gt;4% 的 0 只</b>。${topTxt}不降低标准，今天空仓等待。`;
   const list=document.getElementById('list');
   if(!all.length){
-    list.innerHTML=`<div class="card"><div class="bar">今日无信号 · 原因说明</div>
+    list.innerHTML=`<div class="card"><div class="bar">今日无「核心 + 股息率&gt;4%」标的</div>
       <div class="empty" style="text-align:left;line-height:1.9;padding:14px 18px">
-      今天没有一只通过「BIAS6+RSI14 双超卖共振」，或达标者属 ST/*ST 已被剔除。<br>
-      <b>常见原因</b>：① <b>单日首跌</b>——指数靠权重护住、个股普跌，多数标的 RSI14 仍在 30~45，还没跌透；② <b>高位补跌</b>——前期涨幅大，一根大阴线后 RSI 仍在 35 以上，不属于超跌反弹；③ <b>达标即 ST</b>——双超卖的多为 ST/*ST，按规则剔除。<br>
-      <b>怎么做</b>：等第二、三根阴线，RSI 进入 25~30 再触发；不必因为「跌得多」提前进场。
+      本模块只做一种信号：<b>核心双超卖（BIAS6≤−8% 且 RSI14≤25）+ 股息率&gt;4%</b>。<br>
+      今日要么没有核心双超卖信号，要么入选股票近 12 个月股息率不足 4%（或为 ST 已剔除）。<br>
+      <b>怎么做</b>：不降低标准，空仓等下一次；说明见页面底部「筛选逻辑与 20 日卖出提醒说明」。
       </div></div>`;
   }else{
-  list.innerHTML=`
-    <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振，胜率77%，已剔除巨量&gt;2.5</span></div>${table(fine)}</div>
-    <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">核心双超卖 + J&lt;0，未要求放量</span></div>${table(mid)}</div>
-    <div class="card"><div class="bar">③ 核心信号 · 双超卖<span class="d">BIAS6≤−8% 且 RSI14≤25 · 胜率67% · 按 BIAS6 由深到浅</span></div>${table(core)}</div>
-    <div class="card"><div class="bar">④ 观察信号 · 次双超卖+确认<span class="d">BIAS6≤−6% 且 RSI14≤30，另需放量&gt;1.5倍 或 BIAS6≤−10% · 未达核心深度但经量能/深度确认</span></div>${table(obs)}</div>`;
+    list.innerHTML=`
+      <div class="card"><div class="bar">① 精筛：核心 + J&lt;0 + 放量1.5~2.5<span class="d">三重共振 + 股息率&gt;4%，历史胜率约 85%</span></div>${table(fine,heldSet)}</div>
+      <div class="card"><div class="bar">② 次精筛：核心 + J&lt;0<span class="d">核心双超卖 + J&lt;0，未要求放量</span></div>${table(mid,heldSet)}</div>
+      <div class="card"><div class="bar">③ 核心 · 双超卖（未满足 J&lt;0 或放量）<span class="d">BIAS6≤−8% 且 RSI14≤25 且 股息率&gt;4% · 按 BIAS6 由深到浅</span></div>${table(core,heldSet)}</div>`;
   }
 }
-render();
+function renderAll(){ renderPos(); renderList(); }
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',e=>{
+  const buy=e.target.closest('.buy');
+  if(buy){ addPos(buy.getAttribute('data-code')); return; }
+  const sell=e.target.closest('.sell-btn');
+  if(sell){
+    const i=Number(sell.getAttribute('data-idx')); const ps=loadPos();
+    if(i>=0&&i<ps.length){ ps.splice(i,1); savePos(ps); }
+    return;
+  }
+  if(e.target.id==='clearPos'){
+    if(loadPos().length && confirm('清空全部持仓提醒记录？')) savePos([]);
+    return;
+  }
+  if(e.target.id==='icsBtn'){ exportICS(); return; }
+  if(e.target.id==='notifyBtn'){
+    if(!('Notification' in window)) return;
+    Notification.requestPermission().then(p=>{ syncNotifyBtn(); if(p==='granted') notifyDue(); });
+    return;
+  }
+});
+document.addEventListener('change',e=>{
+  const inp=e.target.closest('input[type=date][data-idx]');
+  if(inp){
+    const i=Number(inp.getAttribute('data-idx')); const ps=loadPos();
+    if(i>=0&&i<ps.length&&inp.value){ ps[i].buyDate=inp.value; savePos(ps); }
+  }
+});
+if(window.addEventListener){ window.addEventListener('storage',ev=>{ if(ev.key===PKEY) renderAll(); }); }
+
+renderAll();
+notifyDue();
 </script>
 </body>
 </html>
