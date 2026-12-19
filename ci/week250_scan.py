@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""每日筛选：当前股息率>5% 且 股价低于250周线(周K线250周均线)。
-股票池=112只高股息股(div5_pool.json)；前复权日线合成周线算MA250周；腾讯快照取现价/PE。
+"""每日筛选：连续3年股息率>4.5% 且 股价低于250周线(周K线250周均线)。
+股票池=连续3年(2023/2024/2025年末滚动股息率均>4.5%)的69只高股息股(div45_3y_pool.json)；
+前复权日线合成周线算MA250周；腾讯快照取现价/PE。
 分层：本周新跌破(上周>=MA250 且 本周<MA250) / 持续低于。
 """
 import requests, json, time, os, warnings, datetime as dt
@@ -27,9 +28,9 @@ def sym(code):
     return 'sh'+code
 
 # 1. 池
-pool=json.load(open(os.path.join(ROOT,'div5_pool.json')))
+pool=json.load(open(os.path.join(ROOT,'div45_3y_pool.json')))
 codes=list(pool.keys())
-print('高股息池',len(codes),'只')
+print('连续3年股息>4.5%池',len(codes),'只')
 
 # 2. 腾讯快照(现价/涨跌/PE)
 def fetch_snap():
@@ -76,6 +77,7 @@ def get_weekly(code):
     w=d.set_index('date').sort_index().resample('W-FRI').agg(
         {'open':'first','close':'last','high':'max','low':'min'}).dropna()
     if len(w)<260: return None
+    w.attrs['last_date']=str(d['date'].max().date())
     return w
 
 t=time.time(); weeks={}
@@ -107,11 +109,11 @@ for c,w in weeks.items():
         else: break
     results.append(dict(code=c,name=q['name'],
         price=round(q['price'],2),chg=round(q['chg'],2),pe=(round(q['pe'],1) if q['pe'] is not None else None),
-        dv=s['dv'],ma250w=round(ma,2),dev=round(dev,2),
+        dv=s['dv'],dv3min=s.get('dv3min',s['dv']),dy3=s.get('dy3'),ma250w=round(ma,2),dev=round(dev,2),
         new_cross=new_cross,weeks_below=nb))
 
 results.sort(key=lambda x:(not x['new_cross'],x['dev']))
-today=dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d')
+today=max([w.attrs.get('last_date','') for w in weeks.values() if w.attrs.get('last_date')] or [dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime('%Y-%m-%d')])
 json.dump(dict(date=today,pool_n=len(codes),snap_n=len(snap),week_n=len(weeks),
                results=results),open(os.path.join(ROOT,'week250_data.json'),'w'),ensure_ascii=False,indent=1)
 print('\n低于250周线',len(results),'只；本周新跌破',sum(1 for r in results if r['new_cross']),'只')
