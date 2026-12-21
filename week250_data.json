@@ -1,15 +1,33 @@
 {
- "date": "2026-12-18",
+ "date": "2026-12-21",
  "pool_n": 69,
  "snap_n": 69,
  "week_n": 67,
  "results": [
   {
+   "code": "601668",
+   "name": "中国建筑",
+   "price": 4.67,
+   "chg": -1.68,
+   "pe": 6.5,
+   "dv": 5.72,
+   "dv3min": 4.52,
+   "dy3": [
+    5.25,
+    4.52,
+    5.29
+   ],
+   "ma250w": 4.73,
+   "dev": -1.36,
+   "new_cross": true,
+   "weeks_below": 1
+  },
+  {
    "code": "002088",
    "name": "鲁阳节能",
-   "price": 6.82,
-   "chg": -0.58,
-   "pe": -44.2,
+   "price": 6.88,
+   "chg": 0.88,
+   "pe": -44.6,
    "dv": 4.4,
    "dv3min": 5.61,
    "dy3": [
@@ -17,17 +35,17 @@
     6.25,
     7.64
    ],
-   "ma250w": 12.63,
-   "dev": -45.99,
+   "ma250w": 12.59,
+   "dev": -45.35,
    "new_cross": false,
-   "weeks_below": 132
+   "weeks_below": 133
   },
   {
    "code": "605368",
    "name": "蓝天燃气",
-   "price": 5.91,
-   "chg": -0.34,
-   "pe": 19.4,
+   "price": 5.93,
+   "chg": 0.34,
+   "pe": 19.5,
    "dv": 0,
    "dv3min": 9.29,
    "dy3": [
@@ -36,16 +54,16 @@
     11.01
    ],
    "ma250w": 8.65,
-   "dev": -31.71,
+   "dev": -31.44,
    "new_cross": false,
-   "weeks_below": 53
+   "weeks_below": 54
   },
   {
    "code": "600997",
    "name": "开滦股份",
-   "price": 4.42,
-   "chg": -0.23,
-   "pe": -35.6,
+   "price": 4.37,
+   "chg": -1.13,
+   "pe": -35.2,
    "dv": 0.45,
    "dv3min": 4.52,
    "dy3": [
@@ -54,16 +72,16 @@
     4.52
    ],
    "ma250w": 6.14,
-   "dev": -28.03,
+   "dev": -28.8,
    "new_cross": false,
-   "weeks_below": 38
+   "weeks_below": 39
   },
   {
    "code": "603279",
    "name": "景津装备",
-   "price": 13.51,
-   "chg": 0.3,
-   "pe": 17.6,
+   "price": 13.43,
+   "chg": -0.59,
+   "pe": 17.5,
    "dv": 5.92,
    "dv3min": 4.52,
    "dy3": [
@@ -71,17 +89,17 @@
     9.62,
     5.33
    ],
-   "ma250w": 18.13,
-   "dev": -25.47,
+   "ma250w": 18.09,
+   "dev": -25.77,
    "new_cross": false,
-   "weeks_below": 42
+   "weeks_below": 43
   },
   {
    "code": "600273",
    "name": "嘉化能源",
-   "price": 5.9,
-   "chg": -1.17,
-   "pe": 14.6,
+   "price": 5.96,
+   "chg": 1.02,
+   "pe": 14.7,
    "dv": 5.59,
    "dv3min": 4.58,
    "dy3": [
@@ -89,17 +107,17 @@
     5.02,
     4.58
    ],
-   "ma250w": 7.5,
-   "dev": -21.32,
+   "ma250w": 7.49,
+   "dev": -20.44,
    "new_cross": false,
-   "weeks_below": 31
+   "weeks_below": 32
   },
   {
    "code": "000937",
    "name": "冀中能源",
-   "price": 3.85,
-   "chg": -1.03,
-   "pe": 23.9,
+   "price": 3.82,
+   "chg": -0.78,
+   "pe": 23.7,
    "dv": 2.6,
    "dv3min": 11.15,
    "dy3": [
@@ -108,16 +126,16 @@
     11.15
    ],
    "ma250w": 4.8,
-   "dev": -19.74,
+   "dev": -20.43,
    "new_cross": false,
-   "weeks_below": 15
+   "weeks_below": 16
   },
   {
    "code": "002327",
    "name": "富安娜",
-   "price": 5.71,
-   "chg": 0.35,
-   "pe": 15.3,
+   "price": 5.67,
+   "chg": -0.7,
+   "pe": 15.2,
    "dv": 6.74,
    "dv3min": 6.7,
    "dy3": [
@@ -126,33 +144,15 @@
     9.24
    ],
    "ma250w": 6.79,
-   "dev": -15.92,
+   "dev": -16.48,
    "new_cross": false,
-   "weeks_below": 31
-  },
-  {
-   "code": "600502",
-   "name": "安徽建工",
-   "price": 3.64,
-   "chg": 0.28,
-   "pe": 4.5,
-   "dv": 8.79,
-   "dv3min": 5.38,
-   "dy3": [
-    5.38,
-    5.44,
-    5.76
-   ],
-   "ma250w": 4.3,
-   "dev": -15.32,
-   "new_cross": false,
-   "weeks_below": 14
+   "weeks_below": 32
   },
   {
    "code": "601666",
    "name": "平煤股份",
-   "price": 7.58,
-   "chg": -0.52,
+   "price": 7.56,
+   "chg": -0.26,
    "pe": 30.1,
    "dv": 0.79,
    "dv3min": 7.53,
@@ -162,16 +162,52 @@
     7.62
    ],
    "ma250w": 8.91,
-   "dev": -14.89,
+   "dev": -15.14,
    "new_cross": false,
-   "weeks_below": 10
+   "weeks_below": 11
+  },
+  {
+   "code": "600502",
+   "name": "安徽建工",
+   "price": 3.66,
+   "chg": 0.55,
+   "pe": 4.5,
+   "dv": 8.79,
+   "dv3min": 5.38,
+   "dy3": [
+    5.38,
+    5.44,
+    5.76
+   ],
+   "ma250w": 4.3,
+   "dev": -14.87,
+   "new_cross": false,
+   "weeks_below": 15
+  },
+  {
+   "code": "600971",
+   "name": "恒源煤电",
+   "price": 6.61,
+   "chg": -0.45,
+   "pe": 40.2,
+   "dv": 3.77,
+   "dv3min": 7.53,
+   "dy3": [
+    8.97,
+    9.03,
+    7.53
+   ],
+   "ma250w": 7.47,
+   "dev": -11.55,
+   "new_cross": false,
+   "weeks_below": 8
   },
   {
    "code": "600755",
    "name": "厦门国贸",
-   "price": 5.3,
-   "chg": -0.38,
-   "pe": 25.7,
+   "price": 5.36,
+   "chg": 1.13,
+   "pe": 26.0,
    "dv": 4.15,
    "dv3min": 4.59,
    "dy3": [
@@ -180,32 +216,14 @@
     4.59
    ],
    "ma250w": 6.05,
-   "dev": -12.44,
+   "dev": -11.46,
    "new_cross": false,
-   "weeks_below": 32
-  },
-  {
-   "code": "600971",
-   "name": "恒源煤电",
-   "price": 6.64,
-   "chg": 0.15,
-   "pe": 40.4,
-   "dv": 3.77,
-   "dv3min": 7.53,
-   "dy3": [
-    8.97,
-    9.03,
-    7.53
-   ],
-   "ma250w": 7.46,
-   "dev": -11.04,
-   "new_cross": false,
-   "weeks_below": 7
+   "weeks_below": 33
   },
   {
    "code": "600153",
    "name": "建发股份",
-   "price": 7.92,
+   "price": 7.91,
    "chg": -0.13,
    "pe": -2.2,
    "dv": 8.84,
@@ -215,17 +233,17 @@
     6.65,
     7.57
    ],
-   "ma250w": 8.76,
-   "dev": -9.6,
+   "ma250w": 8.77,
+   "dev": -9.77,
    "new_cross": false,
-   "weeks_below": 6
+   "weeks_below": 7
   },
   {
    "code": "600546",
    "name": "山煤国际",
-   "price": 11.37,
-   "chg": -0.79,
-   "pe": 13.7,
+   "price": 11.17,
+   "chg": -1.76,
+   "pe": 13.5,
    "dv": 3.12,
    "dv3min": 5.49,
    "dy3": [
@@ -233,35 +251,17 @@
     5.49,
     6.84
    ],
-   "ma250w": 11.88,
-   "dev": -4.32,
+   "ma250w": 11.9,
+   "dev": -6.16,
    "new_cross": false,
-   "weeks_below": 7
-  },
-  {
-   "code": "600820",
-   "name": "隧道股份",
-   "price": 5.21,
-   "chg": 0.58,
-   "pe": 7.7,
-   "dv": 3.26,
-   "dv3min": 4.59,
-   "dy3": [
-    6.42,
-    4.59,
-    4.62
-   ],
-   "ma250w": 5.39,
-   "dev": -3.31,
-   "new_cross": false,
-   "weeks_below": 6
+   "weeks_below": 8
   },
   {
    "code": "600681",
    "name": "百川能源",
-   "price": 3.38,
-   "chg": 1.2,
-   "pe": 20.5,
+   "price": 3.34,
+   "chg": -1.18,
+   "pe": 20.2,
    "dv": 3.85,
    "dv3min": 5.44,
    "dy3": [
@@ -270,34 +270,34 @@
     5.44
    ],
    "ma250w": 3.48,
-   "dev": -2.86,
+   "dev": -3.97,
    "new_cross": false,
-   "weeks_below": 5
+   "weeks_below": 6
   },
   {
-   "code": "603551",
-   "name": "奥普科技",
-   "price": 8.4,
-   "chg": 0.0,
-   "pe": 13.0,
-   "dv": 9.52,
-   "dv3min": 7.08,
+   "code": "600820",
+   "name": "隧道股份",
+   "price": 5.27,
+   "chg": 1.15,
+   "pe": 7.8,
+   "dv": 3.26,
+   "dv3min": 4.59,
    "dy3": [
-    7.08,
-    10.3,
-    7.33
+    6.42,
+    4.59,
+    4.62
    ],
-   "ma250w": 8.63,
-   "dev": -2.63,
+   "ma250w": 5.39,
+   "dev": -2.27,
    "new_cross": false,
-   "weeks_below": 5
+   "weeks_below": 7
   },
   {
    "code": "002027",
    "name": "分众传媒",
-   "price": 5.64,
-   "chg": 1.44,
-   "pe": 25.6,
+   "price": 5.59,
+   "chg": -0.89,
+   "pe": 25.4,
    "dv": 4.26,
    "dv3min": 5.16,
    "dy3": [
@@ -306,9 +306,27 @@
     5.16
    ],
    "ma250w": 5.71,
-   "dev": -1.17,
+   "dev": -2.02,
    "new_cross": false,
-   "weeks_below": 32
+   "weeks_below": 33
+  },
+  {
+   "code": "603551",
+   "name": "奥普科技",
+   "price": 8.56,
+   "chg": 1.9,
+   "pe": 13.3,
+   "dv": 9.52,
+   "dv3min": 7.08,
+   "dy3": [
+    7.08,
+    10.3,
+    7.33
+   ],
+   "ma250w": 8.64,
+   "dev": -0.89,
+   "new_cross": false,
+   "weeks_below": 6
   }
  ]
 }
