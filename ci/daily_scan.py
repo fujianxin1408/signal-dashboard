@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """每日急跌稳股筛选（核心+高股息版）：腾讯实时快照 -> 急跌候选 -> 前复权日线算指标
 -> 只保留「核心双超卖 + 股息率>4%」-> 输出 scan_data.json（含交易日历，供页面做20日卖出提醒）"""
-import requests, re, time, json, warnings, os
+import requests, re, time, json, warnings, os, sys
 import pandas as pd, numpy as np
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import Counter
@@ -223,10 +223,21 @@ except Exception as e:
 if not cal: cal=[snap_date]
 print('交易日历', len(cal), cal[0], '~', cal[-1])
 
+# 4.5 不回退守卫：定时任务常延迟到深夜/隔夜，若抓到的是旧快照，
+#     绝不能让它把已更新的数据覆盖回旧日期（否则页面显示倒退）。
+_out=os.path.join(ROOT,'scan_data.json')
+try:
+    _old=json.load(open(_out,encoding='utf-8')).get('date')
+except Exception:
+    _old=None
+if _old and snap_date and snap_date < _old:
+    print('守卫：本次快照日期 %s 早于现有数据 %s（隔夜/延迟快照），拒绝回退，不写入' % (snap_date,_old))
+    sys.exit(0)
+
 json.dump(dict(date=snap_date,total_scanned=len(snap),candidates=len(cand),sharp_n=sharp_n,
                core_n=core_n,dy4_n=len(results),cal=cal,core_top=core_top,
                rule='核心双超卖(BIAS6≤-8%且RSI14≤25) + 股息率>4%',
                results=results),
-          open(os.path.join(ROOT,'scan_data.json'),'w'),ensure_ascii=False,indent=1)
+          open(_out,'w'),ensure_ascii=False,indent=1)
 print('\n最终输出', len(results),'只：', ', '.join('%s(%s) dv=%.2f%%'%(r['name'],r['code'],r['dv']) for r in results))
 print('今日核心双超卖',core_n,'只 → 股息率>4%',len(results),'只')
