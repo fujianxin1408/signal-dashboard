@@ -113,6 +113,15 @@ with ThreadPoolExecutor(max_workers=16) as ex:
         c=futs[fu]; d=fu.result()
         if d is not None: hists[c]=d
 print('日线获取',len(hists),'耗时%.1fs'%(time.time()-t))
+# 日线新鲜度：取候选日线最后一天的众数。收盘后日线接口落地有延迟
+# （实测 15:17 档抓到的日线仍是前一交易日），此时指标全用旧日线计算，
+# 数据日期虽是今日但内容失真。写入 bar_date 供搭车兜底判断是否需补跑。
+_bd=[]
+for _df in hists.values():
+    try: _bd.append(str(pd.Timestamp(_df['date'].iloc[-1]))[:10])
+    except Exception: pass
+bar_date=Counter(_bd).most_common(1)[0][0] if _bd else None
+print('日线最后一天(众数)',bar_date,'快照日',snap_date,'新鲜' if bar_date==snap_date else '滞后')
 
 # 3. 算指标 + 筛选
 def inds(df):
@@ -234,7 +243,7 @@ if _old and snap_date and snap_date < _old:
     print('守卫：本次快照日期 %s 早于现有数据 %s（隔夜/延迟快照），拒绝回退，不写入' % (snap_date,_old))
     sys.exit(0)
 
-json.dump(dict(date=snap_date,total_scanned=len(snap),candidates=len(cand),sharp_n=sharp_n,
+json.dump(dict(date=snap_date,bar_date=bar_date,total_scanned=len(snap),candidates=len(cand),sharp_n=sharp_n,
                core_n=core_n,dy4_n=len(results),cal=cal,core_top=core_top,
                rule='核心双超卖(BIAS6≤-8%且RSI14≤25) + 股息率>4%',
                results=results),
