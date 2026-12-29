@@ -2359,7 +2359,7 @@
    }
   },
   "intraday": {
-   "ts": "15:46",
+   "ts": "21:14",
    "label": "盘中扫描",
    "target": null,
    "skew": null,
@@ -7063,6 +7063,6 @@
    }
   }
  },
- "updated": "2026-12-29 17:30",
- "updated_slot": "live"
+ "updated": "2026-12-29 21:14",
+ "updated_slot": "intraday"
 }
