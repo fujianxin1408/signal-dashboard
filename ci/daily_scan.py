@@ -181,7 +181,22 @@ import datetime as _dt
 _ref=pd.Timestamp(snap_date)
 _cutoff=_ref-pd.Timedelta(days=365)
 def _divyield(r):
-    for _ in range(3):
+    # 主源：东财分红明细（现金分红-现金分红比例 = 每10股派息元数，含税）
+    for _ in range(2):
+        try:
+            df=_ak("stock_fhps_detail_em",symbol=r['code'])
+            if df is None or len(df)==0: return 0.0
+            ex=pd.to_datetime(df['除权除息日'],errors='coerce')
+            pay=pd.to_numeric(df['现金分红-现金分红比例'],errors='coerce').fillna(0.0)/10.0
+            m=(ex>_cutoff)&(ex<=_ref)
+            if '方案进度' in df.columns:
+                m=m&(df['方案进度'].astype(str).str.contains('实施'))
+            dps=float(pay[m].sum())
+            return dps/r['price']*100 if r['price']>0 else 0.0
+        except Exception:
+            time.sleep(0.3)
+    # 备源：新浪分红明细（2026-12 起该接口频繁返回 No tables found）
+    for _ in range(2):
         try:
             df=_ak("stock_history_dividend_detail",symbol=r['code'],indicator="分红")
             if df is None or len(df)==0: return 0.0
@@ -193,7 +208,7 @@ def _divyield(r):
             dps=float(pay[m].sum())
             return dps/r['price']*100 if r['price']>0 else 0.0
         except Exception:
-            time.sleep(0.4)
+            time.sleep(0.3)
     return None
 
 with ThreadPoolExecutor(max_workers=8) as ex:
